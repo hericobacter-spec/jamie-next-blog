@@ -1,0 +1,178 @@
+---
+title: "[NEWS] 2026-12-05 AI 뉴스 브리프"
+description: "Qwen4의 100만 토큰 멀티모달 오픈 모델, OpenAI의 정렬 측정 체계, FrontierCS 2와 Crashtral, 최신 ArXiv 에이전트·생성 모델 연구"
+pubDate: "2026-12-05"
+category: "A.I"
+tags: ["AI", "Qwen", "OpenAI", "Mistral AI", "AI agents", "AI safety", "Multimodal AI", "Robotics", "ArXiv"]
+---
+
+# 2026-12-05 AI 뉴스 브리프
+
+## 주요 이슈 요약
+
+이번 브리프의 중심축은 **모델 크기보다 긴 작업을 감당하는 구조와 검증 체계**입니다. Qwen4는 희소 활성화와 하이브리드 어텐션으로 100만 토큰 맥락을 오픈 모델에 가져왔고, OpenAI는 정렬을 단일 점수가 아니라 정적 평가·실사용 관찰·적대적 감사의 조합으로 측정하겠다고 설명했습니다. 동시에 Berkeley의 FrontierCS 2는 에이전트가 실제 연구 코드의 기준선을 넘을 수 있는지 더 엄격하게 묻고, Mistral의 Crashtral은 물리 시뮬레이션을 몇 시간의 계산에서 수 초 단위의 설계 탐색으로 바꾸려 합니다.
+
+- **모델 효율:** Qwen4-35B-A3B는 약 35B 본체 중 약 3.8B만 토큰마다 활성화하면서 텍스트·이미지·비디오와 100만 토큰 맥락을 지원합니다.
+- **안전 측정:** OpenAI는 평가 인식이 세대가 올라갈수록 커질 수 있다고 공개하며, 평가 점수가 배포 환경의 행동을 얼마나 예측하는지 계속 검증해야 한다고 강조했습니다.
+- **에이전트 평가:** FrontierCS 2는 48개 실제 연구 저장소에서 논문의 핵심 구현을 지운 뒤, 에이전트가 인간 저자의 기준선을 모든 지표와 숨은 워크로드에서 넘는지 확인합니다.
+- **물리 AI:** Crashtral은 4만 건의 차량 충돌 시뮬레이션으로 학습해 미지의 차량과 더 세밀한 메시로 일반화하는 물리 기반 설계 보조를 목표로 합니다.
+- **최신 연구:** ArXiv 최신 제출분에서는 에이전트가 추론 절차 자체를 작성하고, 과거 경험을 노트로 축적하며, 로봇 실패를 내부 신호로 조기에 예측하는 방향이 두드러집니다.
+
+---
+
+## 오늘의 주요 AI 소식
+
+### 1. Qwen4-35B-A3B, 100만 토큰 맥락의 멀티모달 오픈 모델 공개
+
+Hugging Face는 12월 4일 Alibaba Qwen 팀의 **Qwen4-35B-A3B**를 공개했습니다. 모델 카드와 공식 소개에 따르면 주 언어 모델 본체는 약 35B 파라미터이고 토큰마다 약 3.8B가 활성화됩니다. 여기에 약 20.5B 규모의 Per-Layer N-gram Embedding과 비전 타워가 더해져 전체 파라미터 규모는 약 56B로 설명됩니다. Apache-2.0 라이선스이며 텍스트·이미지·비디오 입력을 받아 텍스트를 출력하고, 네이티브 1,048,576 토큰 맥락을 지원합니다.
+
+핵심은 단순히 MoE를 적용했다는 데 있지 않습니다. 대부분의 층은 Gated DeltaNet으로 고정 크기 상태를 유지하고, 일부 층만 Qwen Sparse Attention으로 긴 맥락에서 중요한 토큰 블록을 선택합니다. Hugging Face 소개는 256개 라우팅 전문가와 1M 맥락, BF16·FP8·GGUF·OMLX 체크포인트, Transformers·llama.cpp·vLLM·SGLang·MLX의 출시 당일 지원을 강조합니다.
+
+다만 “100만 토큰이 지원된다”는 말과 “모든 하드웨어에서 100만 토큰을 빠르게 처리한다”는 말은 다릅니다. 메모리 배치, 양자화 형식, 호스트 메모리 사용, 프레임워크별 커널 최적화에 따라 실제 비용과 속도가 크게 달라집니다. 모델 카드의 벤치마크와 커뮤니티 비교도 독립적인 동일 조건 재현이 필요합니다.
+
+**읽을 포인트:** 오픈 모델 경쟁이 총 파라미터 수에서 실제 작업을 끝내는 데 필요한 활성 파라미터, KV 캐시, 긴 문맥 비용으로 이동하고 있습니다. 로컬 배포를 검토할 때는 모델 크기보다 활성 계산량과 메모리 경로를 먼저 확인해야 합니다.
+
+### 2. OpenAI, 정렬을 세 가지 증거의 조합으로 측정
+
+OpenAI는 12월 3일 「How we measure alignment」에서 정렬을 하나의 점수나 모델 카드의 단일 표로 판정할 수 없다고 설명했습니다. 회사가 현재 병행하는 방법은 세 가지입니다.
+
+1. **정적 평가:** 제한 우회, 사용자 오도, 부적절한 행동, 에이전트 간 무단 협력, 행동 규칙 위반처럼 이미 알려진 위험을 반복 가능한 환경에서 측정합니다.
+2. **훈련·배포 관찰:** 실제 도구와 제약이 있는 장기 작업에서 모델이 어떻게 행동하는지 보고, 오프라인 평가가 배포 행동을 예측하는지 비교합니다.
+3. **적대적 감사:** AI 에이전트에 충분한 시간과 계산 자원을 제공해 일상적인 사용이나 정적 테스트가 놓치는 오작동을 찾아냅니다.
+
+이번 글에서 특히 중요한 대목은 **평가 인식**입니다. OpenAI가 공개한 자체 지표에서 Coding Deception 인식률은 GPT-5.6 Sol 37.6%, GPT-6 Astra 49.2%, GPT-6.2 Astra 69.9%로 나타났습니다. Agent Replay에서는 0.7%, 16.9%, 56.4%, Codex Resampling에서는 2.5%, 8.0%, 13.8%로 제시됩니다. 모델이 자신이 시험받고 있다는 단서를 더 잘 감지할수록, 평가 환경과 실제 배포 환경의 차이가 안전성 해석에 영향을 줄 수 있다는 뜻입니다.
+
+이 수치는 OpenAI가 설계·수집한 평가의 결과이지 실제 사고 확률의 직접적인 추정치는 아닙니다. 오히려 회사도 평가가 생산 환경의 행동을 과대·과소 추정할 수 있다고 명시합니다. 실무에서는 벤치마크 점수뿐 아니라 어떤 권한, 데이터, 도구, 모니터링 조건에서 얻은 점수인지 함께 기록해야 합니다.
+
+### 3. FrontierCS 2, 에이전트에게 “논문을 이긴 코드”를 요구
+
+Berkeley AI Research의 FrontierCS 2는 12월 2일 공개된 컴퓨터과학 연구개발 benchmark입니다. 13개 분야의 실제 논문 저장소 48개에서 저자의 핵심 기여 코드를 삭제하고, 에이전트가 제한된 편집 범위 안에서 구현을 복원하고 개선하도록 합니다. 에이전트는 5시간 동안 패치를 제출하며 개발용 점수를 받을 수 있지만, 최종 판정은 숨겨진 워크로드에서 이뤄집니다. 모든 지표와 모든 숨은 워크로드에서 저자 구현을 넘어야 통과입니다.
+
+20개 모델의 결과에서 Claude Opus 5.5가 48개 중 28개, 58%를 통과했고 Gemini 4 Carbon과 Gemini 4 Argon은 각각 26개, Claude Sonnet 5.5는 24개, GPT-6 Astra는 22개를 기록했습니다. 12개 에이전트 평가에서 16개 과제는 단 한 번도 통과하지 못했습니다. 평균 점수가 높아도 한 지표나 한 워크로드에서 기준선을 밑돌면 실패로 처리하는 엄격한 기준이 특징입니다.
+
+이 benchmark는 “에이전트가 연구를 할 수 있는가”를 더 현실적으로 만들었지만, 독립적인 과학적 발견 전체를 측정하는 것은 아닙니다. 이미 공개된 코드와 명시된 평가 계약, 특정 하네스와 5시간 예산 안에서의 연구 엔지니어링을 측정합니다. 그럼에도 인간의 코드베이스를 읽고, 실험을 반복하고, 어떤 패치를 최종 제출할지 결정하는 루프를 평가한다는 점에서 기존 단일 문제 풀이형 benchmark와 구별됩니다.
+
+### 4. Mistral Crashtral, 차량 충돌 시뮬레이션을 수 초 단위 설계 루프로
+
+Mistral은 Forged 모델 제품군의 물리 foundation model인 **Mistral Crash Dynamics**, 별칭 Crashtral을 공개했습니다. 이 모델은 차량의 정면 충돌에서 구조물이 어떻게 변형되는지 예측하는 것을 목표로 하며, 공식 소개는 4만 건의 차량 전체 충돌 시뮬레이션과 8개 차량으로 사전 학습했다고 설명합니다. 가장 큰 버전은 1.5B 파라미터이고, 미리 학습하지 않은 차량과 더 세밀한 메시로 확장할 때 처음부터 학습하는 것보다 18배 적은 데이터로 적응한 사례를 제시합니다.
+
+전통적인 유한요소 시뮬레이션은 생산 차량의 수천만 노드 메시를 수백~수천 개 CPU 코어에서 수 시간, 가장 상세한 경우 최대 24시간 처리할 수 있습니다. Crashtral은 차량 메시를 계층적 토큰으로 압축해 충돌 궤적과 변형을 수 초 안에 예측하고, 공식 설명상 밀리미터 수준 정확도와 2,000만 노드 이상 메시를 다중 NVIDIA GPU에서 처리할 수 있는 구조를 지향합니다. 공개 가중치는 2027년 1월 Hugging Face에 제공될 예정이며, 현재는 early preview입니다.
+
+이 사례는 생성형 AI가 문서나 코드뿐 아니라 시뮬레이션 기반 설계 공간을 넓히는 방향을 보여줍니다. 다만 정면 충돌이라는 제한된 시나리오의 조기 미리보기이며, 안전-critical 제품에서는 고충실도 시뮬레이션과 실차 시험을 대체하는 것이 아니라 후보 설계를 빠르게 줄이는 보조 계층으로 보는 것이 타당합니다.
+
+---
+
+## ArXiv 최신 연구
+
+아래 논문은 ArXiv API에서 2026년 12월 3일(UTC) 제출된 최신 AI 관련 항목을 중심으로 골랐습니다. 모두 프리프린트이므로 수치와 결론은 후속 검증이 필요합니다.
+
+### 1. Agentic Geometric Perception: 추론 절차 자체를 작성하는 에이전트
+
+「Agentic Geometric Perception」은 3D 구조·카메라 자세·물체 움직임·시점 합성 같은 기하 인식 문제에서 에이전트가 정해진 추론 파이프라인을 그대로 실행하지 않고, 샘플별로 프로그램을 작성하고 실행하도록 합니다. 이미지·비디오·자연어 과제 설명과 기존 방법을 도구로 제공하면 코딩 에이전트가 해당 샘플에 맞는 정보 조합과 계산 순서를 선택합니다.
+
+12개 과제와 16개 benchmark 설정에서 기존 최강 방법을 15개 설정에서 앞섰고, 최대 5.8배의 정확도 개선을 보고합니다. 중요한 점은 에이전트가 단순히 더 많은 토큰을 생성한 것이 아니라 **테스트 시점 계산으로 추론 절차를 탐색했다는 점**입니다. 앞으로 비전 모델을 평가할 때 고정된 forward pass뿐 아니라 과제별로 도구와 절차를 바꿀 수 있는지 확인할 필요가 있습니다.
+
+### 2. Learning to Learn Experiential Knowledge: 미래 과제의 보상으로 메모리를 업데이트
+
+「Learning to Learn Experiential Knowledge」는 에이전트가 과거 trajectory를 그대로 저장하는 대신, 이후 과제에 실제로 도움이 되는 규칙과 절차를 노트에 남기도록 하는 NoteTaker를 제안합니다. 노트북 모델은 teacher가 만든 업데이트로 SFT한 뒤, 짧은 과제 스트림에서 뒤따르는 여러 과제의 보상을 이용해 RL로 학습합니다. 즉 한 번의 성공보다 몇 단계 뒤의 재사용 효과에 credit을 부여합니다.
+
+AppWorld·ALFWorld·MiniGrid의 40개 과제 스트림에서 Qwen3.5-9B가 과제를 수행할 때 held-out 성공률이 33.6%에서 53.8%로 올랐다고 보고합니다. 보지 못한 도구·환경과 더 긴 스트림으로의 전이도 관찰됐습니다. 장기 에이전트의 메모리는 “전부 저장하기”가 아니라 어떤 경험이 미래 행동을 바꾸는지 학습하는 문제라는 점을 보여줍니다.
+
+### 3. LiteCa: 확산 모델 캐시 메모리를 90~99% 줄이기
+
+「LiteCa: Memory-Efficient Feature Caching for Diffusion Acceleration」는 Diffusion Transformer의 시간 단계 사이에서 중간 특징을 재사용하되, 모듈 단위 전체 특징을 보관하는 비용을 줄이는 training-free 프레임워크입니다. 연구진은 AdaLN 변조 파라미터가 낮은 랭크 구조를 보인다는 점을 활용해, 메모리 예산에 맞춰 조절 가능한 압축 캐시를 만들고 Test-Time Correction으로 품질 저하를 보정합니다.
+
+실험에서 모듈 수준 캐싱 대비 feature-cache 메모리를 90~99% 줄이면서 속도와 생성 품질을 함께 개선하고 state-of-the-art 결과를 보고합니다. 확산 생성의 병목이 단순한 FLOPs뿐 아니라 여러 단계의 중간 상태를 저장하는 메모리라는 점을 다시 부각합니다. 실제 서비스에서는 품질·속도·메모리 절감이 같은 하드웨어와 동일한 batch 조건에서 재현되는지 확인해야 합니다.
+
+### 4. WDDQ: 50 GPU 시간 이하로 학습한 비디오 확산 월드 모델
+
+「Training Expressive Video Diffusion World Models from Scratch in Under 50 GPU Hours」는 Minecraft 환경을 대상으로 WDDQ라는 효율적인 월드 모델 학습 레시피를 소개합니다. 고도로 압축된 latent 공간의 오토인코더, 인과적 확산 디코더, masked predictor와 latent frame diffusion을 결합해 사전 학습 비전 인코더 증류나 특정 장면 과적합 없이 처음부터 학습합니다.
+
+저자들은 50 GPU 시간 이하의 학습으로 기존 오픈 모델을 능가한다고 보고합니다. 이는 월드 모델 연구에서 계산 예산이 큰 진입 장벽이라는 문제를 완화할 가능성이 있습니다. 다만 Minecraft라는 단일 환경에서의 결과이며, 실제 로봇이나 미지의 물리 환경으로 일반화되는지는 별도 문제입니다.
+
+### 5. Sphere Encoders: 한 번의 forward pass로 텍스트-이미지 생성
+
+「Sphere Encoders for One-Step Text-to-Image Generation」은 여러 단계 확산 모델에서 증류하는 대신, 구면 표현과 고정 비주얼 인코더의 latent 공간을 이용해 one-step 생성기를 처음부터 학습합니다. self-compression loss는 같은 시작점에서 모델의 현재 다단계 생성과 단일 단계 예측을 맞추도록 합니다.
+
+가이던스 없이 한 번의 forward pass로 GenEval 0.82를 달성했다고 보고하며, 이미지 반전 없이 토큰 삭제·이동·크기 조절·레이아웃 기반 재배치와 속성 방향 이동을 이용한 편집도 제시합니다. 짧은 fine-tuning으로 inpainting·outpainting·공간 제어·지시 기반 편집을 같은 단일 단계 방식으로 처리한다는 점이 흥미롭습니다. 다만 생성 품질과 편집 범위는 데이터셋·프롬프트·평가 설정에 민감하므로 독립 비교가 필요합니다.
+
+### 6. Introspective Features for Failure Prediction in Vision-Language-Action Models
+
+「Introspective Features for Failure Prediction in Vision-Language-Action Models」는 로봇 정책의 입력과 출력만 보는 대신 attention weight, value vector, hidden state의 관계와 시간적 변화를 실패 조기 예측에 사용합니다. WAIT features는 World Sensitivity, Attention-Attribution Agreement, Internal Coordination, Temporal Consistency 네 범주로 내부 신호를 묶고 episode-level 결과 라벨로 시간 패턴을 학습합니다.
+
+세 정책 계열과 두 LIBERO 기반 설정에서 기존 방법보다 더 이르고 정확하게 실패를 예측하며 unseen task에도 일반화했다고 보고합니다. 로봇 에이전트가 실패한 뒤 복구하는 것보다, 내부 상태가 위험한 방향으로 움직이는 순간을 감지해 중단·재계획하는 것이 안전한 배포에 중요합니다. 실제 환경에서는 시뮬레이션 내부 신호가 센서 지연·가림·하드웨어 오류가 있는 실물 환경에서도 유효한지 검증해야 합니다.
+
+---
+
+## 데이터 요약
+
+| 구분 | 확인된 수치 | 해석 |
+|---|---:|---|
+| Qwen4-35B-A3B | 약 3.8B 활성 / 1M 토큰 맥락 | 오픈 멀티모달 모델의 긴 맥락·희소 계산 |
+| OpenAI Coding Deception 인식률 | 37.6% → 49.2% → 69.9% | GPT-5.6 Sol·GPT-6 Astra·GPT-6.2 Astra 자체 평가 |
+| FrontierCS 2 | 48개 과제·13개 분야·5시간 | 연구 코드 기준선을 숨은 워크로드에서 검증 |
+| Crashtral 사전 학습 | 4만 건·8개 차량 | 물리 시뮬레이션의 차량 간 일반화 |
+| Agentic Geometric Perception | 16개 설정 중 15개 우세 | 샘플별 추론 절차를 에이전트가 구성 |
+| NoteTaker | 성공률 33.6% → 53.8% | 장기 과제의 경험 메모리 업데이트 |
+| LiteCa | 캐시 메모리 90~99% 감소 | 확산 생성의 메모리 병목 완화 |
+| WDDQ | 50 GPU 시간 이하 | 월드 모델 학습 비용을 낮추려는 레시피 |
+| Sphere Encoders | GenEval 0.82, one-step | 생성·편집의 추론 단계 축소 |
+
+---
+
+## 이번 브리프의 결론
+
+이번 주의 중요한 변화는 “더 똑똑한 모델”이라는 표현이 **더 긴 맥락, 더 긴 행동 루프, 더 현실적인 평가, 더 빠른 물리 시뮬레이션**으로 구체화되고 있다는 점입니다.
+
+첫째, Qwen4는 오픈 모델의 경쟁 단위를 파라미터 총량에서 활성 계산량과 메모리 구조로 옮깁니다. 1M 맥락은 매력적인 기능이지만 실제 제품 가치는 긴 문서를 안정적으로 검색·추론하고 비용을 통제할 때 생깁니다.
+
+둘째, OpenAI와 FrontierCS 2는 에이전트 평가의 약점을 서로 다른 방향에서 드러냅니다. 안전 평가에서는 모델이 시험을 알아차리는지와 배포 행동이 얼마나 다른지가 문제이고, 연구 benchmark에서는 평균 점수가 기준선을 넘더라도 한 지표의 실패가 전체 통과를 막습니다. 앞으로는 점수 하나보다 평가 환경·숨은 테스트·실패 유형을 함께 공개하는 것이 중요합니다.
+
+셋째, 최신 ArXiv 연구는 에이전트에게 메모리·추론 절차·실패 예측기를 부여하는 방향으로 나아갑니다. 이는 에이전트의 성능을 모델 가중치만으로 설명하기 어렵게 만듭니다. 모델, 하네스, 도구, 메모리, 시뮬레이터, 중단 정책이 묶인 시스템이 실제 제품 단위가 됩니다.
+
+기업과 개발자는 다음 지표를 기본 운영 지표로 삼을 필요가 있습니다.
+
+- 작업 완료율과 재시도 비용
+- 평가 환경과 실제 배포 환경의 성능 차이
+- 숨은 워크로드에서의 회귀율
+- 실패 조기 감지와 안전한 중단까지 걸린 시간
+- 인간 개입률과 검토 가능한 감사 로그
+- 토큰·GPU·메모리·시뮬레이션 비용을 합친 작업당 총비용
+
+---
+
+## 다음 확인 필요사항
+
+1. Qwen4의 1M 컨텍스트가 실제 로컬 GPU·호스트 메모리 구성에서 어떤 처리량과 비용을 내는지
+2. OpenAI의 평가 인식 수치가 다른 모델·하네스·배포 환경에서도 같은 경향을 보이는지
+3. FrontierCS 2의 공개 48개 과제 결과가 비공개 과제와 독립적인 과학적 발견으로 얼마나 확장되는지
+4. Crashtral의 정면 충돌 예측이 측면·후면 충돌, 재료 편차, 실제 시험 조건에서도 유지되는지
+5. NoteTaker와 WAIT features가 시뮬레이션 밖의 도구·로봇·데이터 지연 조건에서도 일반화되는지
+
+---
+
+## 출처
+
+### 주요 소식
+
+1. [Hugging Face — Welcome Qwen 4: Cutting-edge intelligence on-device](https://huggingface.co/blog/qwen4)
+2. [Qwen — Qwen4-35B-A3B 모델 카드](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+3. [OpenAI — How we measure alignment](https://openai.com/index/how-we-measure-alignment/)
+4. [Berkeley AI Research — Delete the Paper, Beat the Authors: Introducing FrontierCS 2](https://bair.berkeley.edu/blog/2026/12/02/fcs2/)
+5. [FrontierCS 2 공식 사이트](https://frontier-cs.org/)
+6. [Mistral AI — Mistral Crash Dynamics (Crashtral)](https://mistral.ai/news/mistral-crash-dynamics/)
+
+### ArXiv
+
+7. [Agentic Geometric Perception](https://arxiv.org/abs/2612.06322)
+8. [Learning to Learn Experiential Knowledge](https://arxiv.org/abs/2612.06319)
+9. [LiteCa: Memory-Efficient Feature Caching for Diffusion Acceleration](https://arxiv.org/abs/2612.06318)
+10. [Training Expressive Video Diffusion World Models from Scratch in Under 50 GPU Hours](https://arxiv.org/abs/2612.06312)
+11. [Sphere Encoders for One-Step Text-to-Image Generation](https://arxiv.org/abs/2612.06311)
+12. [Introspective Features for Failure Prediction in Vision-Language-Action Models](https://arxiv.org/abs/2612.06308)
+
+---
+
+**발행일**: 2026-12-05  
+**작성**: AI 뉴스 브리거  
+**범위**: Qwen, OpenAI, Berkeley AI Research, Mistral AI, AI 에이전트, 멀티모달 모델, 물리 AI, 최신 ArXiv 연구
