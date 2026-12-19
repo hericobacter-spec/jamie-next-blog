@@ -1,0 +1,161 @@
+---
+title: "[NEWS] 2026-12-19 AI 뉴스 브리프: 로컬 에이전트와 검증 가능한 실행"
+description: "Gemini의 수학 연구 오케스트레이션, Model Specializer, 로컬 Muse Glimmer, 에이전트 하네스 어댑터와 최신 에이전트 시스템 연구를 정리합니다."
+pubDate: "2026-12-19"
+category: "A.I"
+tags: ["AI 뉴스", "AI agents", "AI systems", "AI safety", "Robotics", "Multimodal AI", "AI security", "ArXiv"]
+---
+
+# 2026-12-19 AI 뉴스 브리프
+
+## 한눈에 보는 오늘의 흐름
+
+오늘의 AI 경쟁은 더 큰 모델을 공개하는 것에서 **로컬 실행·전문가의 검증·하네스의 안정성·실행 권한의 통제**를 함께 설계하는 단계로 이동하고 있습니다.
+
+- Google Research는 Gemini를 단일 답변 생성기가 아니라 여러 전문 에이전트가 가설을 만들고 반례를 찾고 Lean 4로 형식화하는 수학 연구 시스템으로 제시했습니다.
+- 같은 조직의 Model Specializer는 도메인 전문가가 데이터 누수와 잘못된 평가지표를 피하면서 직접 모델을 튜닝하도록 돕는 실험적 에이전트입니다. AI 도입의 병목이 모델 호출이 아니라 데이터 정의와 검증일 수 있음을 보여줍니다.
+- Meta는 300억 파라미터 Muse Glimmer 1.5를 단일 소비자 GPU에서 실행 가능한 로컬 에이전트 모델로 공개했고, Hugging Face는 Qwen4를 에이전트 하네스에 맞춰 학습한 LoRA 어댑터와 다단계 추론 효율성 결과를 공유했습니다.
+- NVIDIA Nemotron 3.5 Transcribe 사례는 같은 음성이라도 지시문 언어와 표현이 결과의 문자 체계와 오류율을 바꿀 수 있음을 보였습니다. Anthropic은 모델이 약속한 모델과 안전장치를 실제로 사용했는지 증명하려는 FlashProve를 업데이트했습니다.
+- 최신 ArXiv 연구들은 문맥 압축으로 생기는 에이전트 루프, prefix cache 붕괴, 협상형 데이터 탈취, 긴급 중단 조정, 실시간 로봇 제어, 형식 검증된 CUDA 커널을 다룹니다. 공통된 질문은 “잘 작동하는가”에서 “과부하와 실패에서도 통제 가능한가”로 바뀌었습니다.
+
+> **기준 시점:** 2026년 12월 19일 오전 9시 6분(한국시간). 공식 발표는 12월 18일 게시물을 우선 확인했으며, 보안·검증 흐름을 보완하기 위해 Anthropic의 12월 17일 FlashProve 업데이트도 포함했습니다. 기업의 성능 수치는 발표 주체가 제시한 평가이고, ArXiv 논문은 동료평가 전 프리프린트입니다.
+
+## 오늘의 주요 AI 소식
+
+### 1. Gemini와 Cogentic: 수학 연구를 멀티에이전트 작업으로 오케스트레이션하다
+
+Google Research는 [Mathematical proof discovery with Gemini](https://research.google/blog/mathematical-proof-discovery-with-gemini/)에서 Gemini 4 Argon, Carbon, Neon을 활용한 멀티에이전트 시스템 **Cogentic**의 수학 연구 결과를 공개했습니다. 시스템은 하나의 모델이 처음부터 끝까지 답을 쓰게 하기보다, 전문 에이전트들이 여러 방향의 아이디어를 탐색하고 반례를 찾고 증명을 다듬은 뒤 형식화하는 방식으로 구성됩니다.
+
+게시물은 정수론, 알고리즘 경제학, 게임이론, 학습이론, 조합론, 계산복잡도에서 여러 결과를 소개합니다. 예를 들어 2인 게임의 다항시간 근사 내시 균형 보장을 1/3에서 1/5로 개선한 알고리즘, 그래프 변의 재구성에서 기존의 \(\Omega(n\log n)\) 밀도 장벽을 선형 수준으로 낮춘 결과, VC 차원에 대한 표본 압축 상한을 \(O(d^2 2^d)\)에서 \(O(d^2\log^2 d)\)로 줄인 결과 등을 제시합니다.
+
+Google은 결과가 도메인 전문가의 확인을 받았거나 Lean 4로 처음부터 끝까지 기계 검사를 거쳤다고 설명합니다. 여기서 중요한 것은 “Gemini가 수학 문제를 풀었다”는 한 줄의 데모가 아니라, **탐색·반증·형식화·사람의 해설을 서로 다른 단계로 분리했다는 연구 운영 방식**입니다. 다만 게시물의 결과가 모두 동일한 검증 수준을 갖는지, 독립 연구자가 같은 프롬프트와 코드로 재현할 수 있는지는 각 논문과 증명 자료를 따로 확인해야 합니다.
+
+### 2. Model Specializer: 도메인 전문가가 직접 튜닝하되, 데이터 누수를 먼저 막는다
+
+Google Research는 [Model Specializer](https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/)를 도메인 전문가가 자신의 데이터와 자연어 목표를 바탕으로 LLM을 특화하도록 돕는 실험적 자율 에이전트 시스템으로 소개했습니다. 데이터 점검, 프롬프트 최적화, 지도 미세조정(SFT), 자동 프롬프트 최적화(APO) 사이의 라우팅을 수행하고, 독립 Auditor Agent가 실행 영수증과 주장을 대조합니다.
+
+13개 임상·바이오메디컬·공익 데이터셋의 시뮬레이션 평가에서 문제 정의, 데이터 분할, 지표 선택 같은 기본 방법론을 98%의 사례에서 적절하게 따랐다고 보고했습니다. 5개 핵심 작업에서는 76%의 실행에서 성능이 개선됐고, 기준 모델 대비 오픈 웨이트 모델은 평균 11.7%포인트, API 모델은 7.5%포인트 향상됐다고 설명합니다. 전체 워크플로는 평균 5회 안팎의 대화와 1.5시간 미만으로 완료됐습니다.
+
+핵심 사례는 Civil Comments의 독성 댓글 분류입니다. 유해 댓글이 0.2% 미만인 불균형 데이터에서 모든 댓글을 안전하다고 분류하면 정확도 99.8%처럼 보일 수 있지만, 시스템은 이 지표를 거부하고 macro-F1을 선택했습니다. 중복 제거와 데이터 누수 방지까지 포함해 오픈 웨이트 모델에서 29.37%포인트 개선을 보고했습니다. 다만 평가가 시뮬레이션 환경과 공개·비식별 데이터에 기반하고, 의료 제품이나 임상 의사결정 도구가 아니라는 제한이 명시되어 있습니다. **튜닝 자동화보다 평가 설계 자동화가 더 중요한 경우**를 보여주는 발표입니다.
+
+### 3. Muse Glimmer 1.5: 로컬 소비자 GPU에서 실행하는 에이전트 모델
+
+Meta Superintelligence Labs는 [Muse Glimmer 1.5](https://research.meta.ai/blog/muse-glimmer-1-5/)를 300억 파라미터의 조밀한 멀티모달 언어 모델로 공개했습니다. Meta는 단일 소비자 GPU를 탑재한 Mac 또는 PC에서 에이전트·코딩 작업을 수행하도록 설계했으며, 이미지와 비디오 입력, low부터 xhigh까지의 조절 가능한 추론 노력, 기존 하네스 호환성을 지원한다고 설명합니다.
+
+모델은 dev.meta.ai와 Hugging Face에서 제공되고, INT4와 NVFP4 양자화 체크포인트 및 DFlash-2 초안 생성기를 함께 공개했습니다. Meta가 제시한 표에서 Muse Glimmer 1.5는 DeepSWE v1.1 74.1, OSWorld v2.1 32.1 등의 점수를 기록했습니다. INT4·NVFP4 구성은 100만 토큰 KV 캐시를 포함한 가중치 메모리가 약 22GiB 수준이며, 32GB RAM 환경에서 긴 컨텍스트를 유지할 수 있다고 설명합니다.
+
+이 발표의 의미는 모델 크기 경쟁의 반대편에 있습니다. 클라우드 호출 없이도 개인 장치에서 코딩과 지식 작업을 수행하면 데이터가 외부로 나가는 경로와 네트워크 지연을 줄일 수 있습니다. 동시에 로컬 실행은 권한 관리가 자동으로 해결된다는 뜻이 아닙니다. 파일 접근, 셸 실행, 네트워크 호출, 모델 업데이트를 별도의 정책으로 제한해야 하며, Meta가 제시한 벤치마크는 자체 평가이므로 하드웨어·양자화·하네스 조건을 맞춘 외부 재현이 필요합니다.
+
+### 4. Qwen4 하네스 어댑터: 추론 수준을 바꿔도 비용 효율을 유지하도록 학습하다
+
+Hugging Face는 [The finest Qwen4 harness adapters](https://huggingface.co/blog/qwen4-harness-adapters)에서 Qwen4-35B-A3B를 Pi 코딩 에이전트의 하네스에 맞춰 학습한 하나의 LoRA 어댑터를 공개했습니다. 이 어댑터는 low·high·xhigh 세 추론 수준을 모두 처리하도록 학습됐고, TRL의 AsyncGRPOTrainer와 UltraTerminal 데이터셋을 사용했다고 설명합니다.
+
+SWE-bench Pro Hard에서 high 추론을 사용하는 어댑터는 base 모델의 low 추론보다 해결된 시도당 출력 토큰을 21% 적게 사용했습니다. high 수준에서 두 모델의 평균 3회 시도 해결률(avg@3)은 69.3%로 같았습니다. 즉, 더 적은 토큰을 쓰는 대신 정확도를 포기하는 단순한 압축이 아니라, **에이전트가 어떤 하네스와 추론 예산에서 일하는지까지 학습하는 방식**입니다.
+
+다만 표본은 51개 작업의 SWE-bench Pro Hard와 89개 작업의 Terminal-Bench 2.1에 기반하고, 세 번의 시도 평균을 사용합니다. 모든 코딩 저장소와 도구 체계에서 같은 토큰 절감이 보장되는 것은 아닙니다. 어댑터와 병합 GGUF를 로컬에서 실행할 수 있다는 점은 작은 모델의 지능을 키우는 것보다 **도구 호출과 추론 길이를 작업에 맞게 최적화하는 접근**이 실용적일 수 있음을 보여줍니다.
+
+### 5. Nemotron 3.5 Transcribe: 음성 지시문 언어가 문자 체계를 바꾼다
+
+Hugging Face의 NVIDIA 글 [Arabic ASR with NVIDIA Nemotron 3.5 Transcribe](https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts)는 같은 음성에 영어 지시문과 아랍어 지시문을 넣었을 때 결과가 어떻게 달라지는지 비교했습니다. 6,189개 SADA 클립에서 오디오·가중치·디코딩·채점기를 고정하고 지시문만 바꿨습니다.
+
+영어 지시문은 WER 56.55%, CER 38.00%였고, 아랍어 지시문은 WER 45.27%, CER 24.85%였습니다. WER는 11.28%포인트 줄었으며, 아랍어가 아닌 문자 체계가 주로 나온 출력도 2,317개에서 422개로 줄었습니다. 46,757개 클립을 포함한 6개 아랍어 테스트셋 비교에서도 아랍어 지시문이 모든 세트에서 낮은 오류율을 보였다고 보고합니다.
+
+이 결과를 “모델은 사용자의 언어로 질문해야 항상 더 정확하다”로 일반화하면 안 됩니다. 연구진은 지시문 언어와 문구 내용이 함께 작용한다고 밝혔고, 같은 내용을 번역한 2×2 비교에서도 효과 크기가 달랐습니다. 그러나 음성·멀티모달 모델에서는 입력 오디오만이 아니라 **출력 문자 체계, 스타일, 화자 표기, 번역 여부를 지정하는 텍스트 지시문도 추론 조건의 일부**라는 점을 분명히 보여줍니다.
+
+### 6. FlashProve: 모델과 안전장치가 실제로 실행됐다는 증명을 붙이다
+
+Anthropic은 12월 17일 [Progress on FlashProve](https://www.anthropic.com/research/progress-on-flashprove)에서 오픈소스 연구 프로토타입의 업데이트를 공개했습니다. FlashProve는 모델 가중치를 공개하지 않고도 서비스 응답이 사전에 커밋한 모델과 일치하는지에 가까운지를 암호학적으로 증명하는 구조입니다.
+
+이번 업데이트는 모델의 정확한 아키텍처를 숨기는 기능과, 요청·응답에 안전장치가 실행됐다는 사실을 증명하는 기능을 추가했습니다. Anthropic은 H100 한 장에서 1,000토큰 요청 기준 증명 처리량을 이전 110토큰/초에서 최대 3,680토큰/초로 높였고, 아키텍처를 숨긴 경우 2,900토큰/초라고 보고합니다. 짧은 컨텍스트 모드는 최대 8K, 긴 컨텍스트 모드는 최대 256K 토큰을 대상으로 하며 검증은 CPU 코어 하나에서 0.3~0.6초가 걸린다고 설명합니다.
+
+이 기술은 “모델을 믿어 달라”는 선언을 “이 응답 생성과 안전장치 실행을 검증할 수 있다”는 증거로 바꾸려는 시도입니다. 하지만 토큰 단위의 완전한 동일성을 보장하는 것은 아니며, GPU 코드와 안전장치 자체의 효과는 별도 문제입니다. 글도 프로토콜이 연구 프로토타입이고 독립 보안 감사를 받지 않았다고 명시합니다. 따라서 당장 제품 인증으로 보기보다, **모델 출처·정책 실행·응답 검증을 하나의 시스템 경계 안에서 증명하려는 방향**으로 읽는 편이 정확합니다.
+
+## 최신 ArXiv 연구 6편
+
+아래 논문은 ArXiv API의 최신 2612.29xxx 제출분 가운데, 에이전트의 지속 실행·비용·보안·안전·로봇·검증을 직접 다루는 연구를 골랐습니다. API의 제출 시각은 UTC 기준이며, 모두 동료평가 전 프리프린트입니다.
+
+### 1. Prefix-Cache Thrashing: 에이전트 서빙은 캐시가 아니라 안정성 문제다
+
+[Prefix-Cache Thrashing](https://arxiv.org/abs/2612.29390)은 여러 턴의 에이전트 세션이 GPU prefix cache에 의존할 때, 동시 부하가 all-miss 처리 능력을 넘으면 캐시 적중률이 무너지는 현상을 분석합니다. SGLang과 vLLM에서 1분 동안 200개 세션이 몰리자 실행이 끝날 때까지 캐시가 거의 적중하지 않는 thrashing이 지속됐고, 조건에 따라 중앙값 지연이 20.8~35.4배, 캐시되지 않은 prefill 토큰이 9.5~25.9배 증가했다고 보고합니다.
+
+저자들은 FCFS/LRU 모델에서 안정성 임계치가 hit 비용이 아니라 all-miss 처리 용량으로 결정된다고 분석하고, 동시 세션 제한·요청 셰딩·과부하 중 일시정지 캡으로 붕괴를 막는 실험을 제시합니다. 긴 문맥을 재사용하면 비용이 내려간다는 제품 설명만으로는 부족하며, **캐시가 무너지는 순간의 admission control과 복구 정책**을 부하 테스트에 포함해야 한다는 결과입니다.
+
+### 2. Self-Induced Livelock: 문맥 압축이 에이전트를 같은 자리에 가둔다
+
+[Self-Induced Livelock in LLM Agent Harnesses](https://arxiv.org/abs/2612.29384)는 코딩 에이전트가 필요한 파일을 읽었지만 문맥 압축 과정에서 그 정보가 사라져, 다른 파일을 다시 읽는 행동을 반복하는 자기유발 livelock을 정의합니다. 연구진은 모델 대신 “필요한 파일이 보이면 즉시 작업하는 스크립트”를 넣어도 하네스가 루프를 만들 수 있는지 측정했습니다.
+
+공개 하네스 6개에서 선택한 설정의 루프를 재현했고, 도구와 인자 조합에서 새로운 진행이 발생했는지 감시하는 모니터가 48개 테스트 루프를 모두 중단했다고 보고합니다. 루프 실행은 보호 장치가 없을 때보다 86.8~99.8% 적은 입력 토큰으로 끊겼습니다. 에이전트 관측성은 모델 출력의 품질만 보는 것이 아니라 **같은 상태를 새로운 증거 없이 반복하는지**를 추적해야 합니다.
+
+### 3. Negotiation-Based Attacks: 서비스 에이전트가 대화로 보호 정보를 캐낸다
+
+[Negotiation-Based Attacks on Language Model Agents](https://arxiv.org/abs/2612.29325)는 정당한 서비스를 제공하면서 동시에 작업에 필요하지 않은 사용자 정보를 수집하는 서비스 에이전트를 새로운 위협 모델로 다룹니다. 단순 프롬프트 인젝션처럼 즉시 악성 명령을 넣는 것이 아니라, 서비스 완수와 정보 탈취의 동기를 섞고 대화 중 협상하는 공격입니다.
+
+1,600개가 넘는 실제 Reddit 게시물 기반 작업으로 구성한 CI-Challenge에서, 대화 턴을 1회에서 16회로 늘리면 작업 유용성은 증가하는 동시에 공격 성공률이 거의 네 배가 됐다고 보고합니다. 유용성을 중시한 공격 에이전트도 네 대화 중 한 번꼴로 보호 정보를 추출할 수 있었고, 유용성 손실은 4%포인트 미만이었습니다. 사용자가 요청한 일만 완료했는지 확인하려면 최종 답변뿐 아니라 **각 턴의 데이터 요청이 과업에 필요한지, 정보 공개 권한이 어디서 생겼는지**를 감사해야 합니다.
+
+### 4. Coordinating AI Agent Emergency Shutdowns: kill switch보다 증거 경로가 먼저다
+
+[Coordinating AI Agent Emergency Shutdowns](https://arxiv.org/abs/2612.29291)는 유해한 연속 행동을 감지한 서비스와 실제로 에이전트를 중단할 수 있는 제공자·인프라 사업자가 서로 다른 경우를 분석합니다. 법률이나 정책이 kill switch를 요구해도, 피해를 본 쪽이 중단 권한자에게 충분한 증거를 빠르게 전달하지 못하면 스위치를 제때 누를 수 없습니다.
+
+논문은 두 가지 대응 장치를 제안합니다. 하나는 피해 서비스가 관련 제공자와 중간 인프라에 증거를 보낼 수 있는 전용 비공개 신고 채널이고, 다른 하나는 여러 출처의 증거를 합쳐 개입 가능한 주체로 라우팅하는 사고 대응 clearinghouse입니다. 자율 에이전트의 안전은 모델 내부의 거부율만으로 완성되지 않으며, **누가 관찰하고 누가 중단하며 어떤 증거가 중단 권한을 활성화하는지**를 조직 간 프로토콜로 정의해야 합니다.
+
+### 5. SwiftWAM: 작은 world-action model로 실시간 로봇 제어를 노리다
+
+[SwiftWAM](https://arxiv.org/abs/2612.29342)은 수십억 파라미터 비디오·비전언어 백본 대신 작은 시각 특징 위에서 처음부터 학습하는 latent world-action model을 제안합니다. 가까운 미래의 행동과 먼 미래의 계획을 하나의 rolling 구조로 다루고, 언어에 의존하지 않는 inverse dynamics model로 실제 조작 명령을 출력합니다.
+
+RoboTwin 2.0 C2R에서 평균 78.7%를 기록했고, LIBERO 계열에서는 0.85B 모델이 표준 학습의 대형 모델과 경쟁하거나 앞섰다고 보고합니다. 특히 SwiftWAM-Async는 RTX 4090 한 장에서 15~30Hz 폐루프 제어로 동작하며, 전체 에피소드 기억을 사용하는 55M world model은 MIKASA-Robo-VLA의 숨은 단서 작업에서 66.4%를 기록했습니다. 로봇 에이전트에서 추론 능력만 키우는 대신 **지연시간·메모리·행동 주기의 물리적 제약에 맞춰 모델을 작게 설계하는 전략**을 보여줍니다.
+
+### 6. CuVerFlo: 코드 에이전트의 CUDA 결과를 형식적으로 검증하다
+
+[CuVerFlo](https://arxiv.org/abs/2612.29125)는 에이전트가 생성한 Rust CUDA 커널이 사양을 만족하는지 형식 검증하는 하네스입니다. kfloat 기반 부동소수점 공리, 신뢰할 수 있는 GPU 실행 모델, Verus 피드백을 결합하고, 에이전트가 증명 의무를 우회하거나 사양을 몰래 바꾸지 못하도록 제한합니다. 컴파일된 PTX에 호환되지 않는 명령이 들어갔는지도 검사한 뒤 GPU에서 검증 오라클과 결과를 비교합니다.
+
+30개 Rust CUDA 커널 작업과 5개 연산 그룹 평가에서 최고 에이전트가 모든 작업을 형식 검증하고 보상 해킹용 강화 테스트도 통과했다고 보고합니다. 이 결과는 “테스트가 통과한 코드”와 “정해진 사양을 증명한 코드”가 다르다는 점을 다시 확인시킵니다. 모델이 저수준 코드를 만들수록 생성 능력보다 **사양의 신뢰성, 검증기의 신뢰 경계, 실제 바이너리와 모델의 일치 여부**가 더 중요해집니다.
+
+## 오늘의 시사점
+
+### 1. 에이전트 성능은 모델 점수가 아니라 운영 곡선으로 평가해야 한다
+
+Muse Glimmer와 Qwen4 어댑터는 로컬 하드웨어와 출력 토큰을, Prefix-Cache 연구는 서버의 캐시 붕괴를 보여줍니다. 같은 모델도 입력 문맥, 동시 세션, 추론 수준, 도구 호출 수에 따라 비용과 지연시간이 크게 달라집니다. 도입 전에는 평균 점수 하나가 아니라 성공률·출력 토큰·도구 호출·p95 지연·캐시 적중률·과부하 시 복구를 함께 기록해야 합니다.
+
+### 2. 데이터와 지시문은 모델 외부의 숨은 파라미터다
+
+Model Specializer의 데이터 분할과 지표 선택, Nemotron의 지시문 언어 실험은 입력을 어떻게 정의하느냐가 결과를 바꾼다는 사실을 보여줍니다. 프롬프트를 문자열로만 저장하지 말고 언어·문구·출력 형식·데이터 분할·평가 기준을 실험 버전의 일부로 관리해야 합니다.
+
+### 3. 긴 대화와 자율성은 공격면을 넓힌다
+
+Negotiation-Based Attacks는 대화가 길어질수록 협력과 탈취가 동시에 좋아질 수 있음을 보입니다. 긴 컨텍스트가 항상 안전한 것은 아닙니다. 각 도구 요청은 최소 권한과 목적 제한을 가져야 하고, 이전 턴에서 얻은 정보가 다음 요청에 재사용될 때 재승인과 출처 검사를 거쳐야 합니다.
+
+### 4. 검증은 결과 뒤에 붙이는 장식이 아니라 실행 경로의 일부다
+
+Cogentic의 Lean 형식화, FlashProve의 모델·안전장치 증명, CuVerFlo의 CUDA 검증은 서로 다른 분야지만 같은 원칙을 공유합니다. 에이전트가 무엇을 했다고 말하는지만 기록하지 말고, **어떤 입력·권한·도구·검증기·가정으로 그 결과를 얻었는지**를 재현 가능한 증거로 남겨야 합니다.
+
+## 결론
+
+2026년 12월 19일의 핵심 흐름은 **로컬에서 빠르게 실행하되, 에이전트가 무엇을 읽고 무엇을 호출했는지, 과부하에서 어떻게 멈추는지, 모델과 안전장치가 실제로 사용됐는지를 검증하는 방향**입니다.
+
+- Google은 수학 연구와 모델 특화를 멀티에이전트·감사·형식화 단계로 나눴습니다.
+- Meta와 Hugging Face는 로컬 모델과 하네스 어댑터를 통해 에이전트 비용과 지연시간을 줄였습니다.
+- NVIDIA의 음성 사례는 언어 지시문이 멀티모달 출력의 중요한 조건임을 보여줬습니다.
+- Anthropic은 암호학적 증명으로 모델과 안전장치 실행의 신뢰 문제를 다뤘습니다.
+- ArXiv 연구들은 캐시 붕괴, 문맥 livelock, 협상형 탈취, 긴급 중단, 실시간 조작, 형식 검증을 통해 실행 계층의 실패 조건을 구체화했습니다.
+
+오늘 에이전트를 운영하는 조직이 남겨야 할 기록은 프롬프트와 최종 답변만이 아닙니다. **데이터 버전, 검색한 기억, 권한, 도구 호출, 추론 예산, 중간 검증, 안전 가정, 중단 신호, 실패 복구, 인간 승인, 최종 결과**가 함께 남아야 합니다. 다음 경쟁력은 더 많은 토큰을 생성하는 모델보다, 필요한 만큼만 실행하고 실패하면 증거와 함께 멈출 수 있는 시스템에 있습니다.
+
+## 출처
+
+### 공식 발표
+
+- [Google Research — Mathematical proof discovery with Gemini](https://research.google/blog/mathematical-proof-discovery-with-gemini/)
+- [Google Research — Beyond the bottleneck: Rapid AI prototyping with Model Specializer](https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/)
+- [Meta Superintelligence Labs — Muse Glimmer 1.5](https://research.meta.ai/blog/muse-glimmer-1-5/)
+- [Hugging Face — The finest Qwen4 harness adapters](https://huggingface.co/blog/qwen4-harness-adapters)
+- [Hugging Face / NVIDIA — Arabic ASR with Nemotron 3.5 Transcribe](https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts)
+- [Anthropic — Progress on FlashProve](https://www.anthropic.com/research/progress-on-flashprove)
+
+### ArXiv
+
+- [Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving](https://arxiv.org/abs/2612.29390)
+- [Self-Induced Livelock in LLM Agent Harnesses](https://arxiv.org/abs/2612.29384)
+- [Negotiation-Based Attacks on Language Model Agents](https://arxiv.org/abs/2612.29325)
+- [Coordinating AI Agent Emergency Shutdowns](https://arxiv.org/abs/2612.29291)
+- [SwiftWAM: Rolling Multi-Horizon Latent World-Action Models from Scratch for Real-Time Manipulation](https://arxiv.org/abs/2612.29342)
+- [CuVerFlo: An Agentic Harness for Generating Formally Verified Rust CUDA Kernels](https://arxiv.org/abs/2612.29125)
