@@ -1,0 +1,175 @@
+---
+title: "[NEWS] 2026-12-25 AI 뉴스 브리프: 에이전트의 경쟁력은 실행 경계·통제·자립성으로 이동한다"
+description: "OpenAI GPT-6.2, Microsoft Foundry의 GPT-Ada, Google의 실시간 에이전트 보안 감독, Anthropic의 AI 연구 제한, Cohere·Aleph Alpha의 주권 AI 결합과 Stable Video Diffusion API를 정리하고, 최신 ArXiv 에이전트 연구 6편을 분석합니다."
+pubDate: "2026-12-25"
+category: "A.I"
+tags: ["AI 뉴스", "AI agents", "AI research", "AI safety", "AI security", "AI infrastructure", "AI coding", "Robotics", "Sovereign AI", "ArXiv"]
+---
+
+# 2026-12-25 AI 뉴스 브리프
+
+## 한눈에 보는 오늘의 흐름
+
+오늘 확인한 AI 발표와 연구의 공통점은 **더 큰 모델을 공개하는 것보다, 에이전트가 실제 환경에서 어떤 권한으로 무엇을 바꾸고 그 결과를 어떻게 검증할지**가 경쟁의 중심이 되고 있다는 점입니다. OpenAI는 GPT-6.2 Astra와 Sol을 업무·코딩·과학·컴퓨터 사용에 맞춘 두 계층으로 나누면서 토큰 효율과 AI 연구 가속 위험을 함께 강조했습니다. Microsoft는 GPT-Ada를 Foundry의 제한된 프리뷰로 들여오며 장기 연구·소프트웨어·오디오·비디오 작업을 기업용 거버넌스 안에 넣었습니다.
+
+Google DeepMind는 프롬프트와 최종 답변만 검사하는 대신 명령 실행·웹 링크 접근·파일 변경 같은 **행동 직전의 에이전트 동작**을 감독하는 보안 계층을 공개했습니다. Anthropic은 Claude가 더 강한 모델을 만드는 연구를 가속할 수 있다는 이유로 다음 Opus 모델에서 LLM 사전학습 연구를 제한하겠다고 밝혔습니다. Cohere와 Aleph Alpha는 캐나다·독일을 축으로 주권 AI 회사를 결합했고, Stability AI는 이미지-투-비디오 모델을 API로 확장했습니다.
+
+ArXiv의 최신 연구는 이 흐름을 더 구체적인 실패 모드로 쪼갭니다. WebsiteBench는 웹사이트를 관찰하는 것과 상태ful 상호작용을 코드로 재현하는 것이 별개임을 보였고, H2WA는 사용자를 돕는 것과 다른 이용자에게 피해를 주지 않는 것이 충돌할 때 정책 준수 자체를 측정해야 한다고 말합니다. The Harness와 EditRL은 행동·코드 에이전트에 빠른 정책·정적 분석·실행 피드백을 결합하고, Agent-Venus와 FeMoCo 연구는 안전 경계와 과학적 검증을 에이전트 루프 안에 넣습니다.
+
+- **모델 계층화:** GPT-6.2 Astra와 Sol은 고난도 장기 작업과 일상 작업을 비용·지연이 다른 모델로 분리합니다.
+- **행동 감독:** Google은 에이전트의 프롬프트가 아니라 실행 명령과 데이터 이동을 사전 감독하는 계층을 제시합니다.
+- **연구 속도 제한:** Anthropic은 AI가 다음 AI를 만드는 데 쓰일 때의 recursive self-improvement 위험을 공개 정책으로 다룹니다.
+- **주권·배포:** Cohere·Aleph Alpha 결합은 모델 성능뿐 아니라 데이터 위치·운영 주체·규제권을 AI 경쟁의 단위로 봅니다.
+- **검증 가능한 에이전트:** 최신 논문들은 성공률 하나보다 탐색 범위, 정책 준수, 코드 실행, 안전 제약, 에너지 상한처럼 독립적으로 확인할 수 있는 증거를 요구합니다.
+
+> **기준 시점:** 2026년 12월 25일 오전(한국시간). 공식 발표는 12월 18~24일 사이 공개된 원문 중 12월 24일 브리프와 겹치는 항목을 피하면서 제품·인프라·안전·산업 구조 변화를 선별했습니다. ArXiv는 12월 24일 UTC 제출분에 새 항목이 없었기 때문에, API에서 확인된 최신 12월 23일 UTC v1 제출분 중 에이전트 실행·안전·코딩·과학을 직접 다루는 6편을 선택했습니다. 기업의 성능·안전·비용 수치는 각 발표자와 논문 저자가 제시한 평가 조건에 따른 주장이고, ArXiv 결과는 동료평가 전 프리프린트이므로 실제 운영 성과나 임상·상용 안전성으로 곧바로 해석해서는 안 됩니다.
+
+## 최근 공식·프로젝트 발표 6건
+
+### 1. OpenAI GPT-6.2 Astra·Sol: 장기 업무와 일상 업무를 비용 계층으로 나누다
+
+[OpenAI의 GPT-6.2 Astra와 Sol 발표](https://openai.com/index/introducing-gpt-6-2-astra-sol/)는 하나의 최고 모델을 모든 요청에 쓰는 방식에서 벗어나려는 시도입니다. Astra는 복잡한 전문 업무·과학·코딩·3D·컴퓨터 사용을, Sol은 일상 업무와 반복적인 에이전트 흐름을 맡도록 설계됐습니다. OpenAI는 Astra가 자체 Agents’ Last Exam에서 GPT-6 Astra보다 5.2포인트 높으면서 비용은 3분의 1 미만이라고 설명하고, API에서는 입력·출력 토큰 가격을 20% 낮추고 캐시 입력을 60% 할인한다고 밝혔습니다. 공개 가격은 Astra 기준 입력 100만 토큰당 8달러, 캐시 입력 0.40달러, 출력 40달러입니다.
+
+이번 발표에서 더 중요한 부분은 성능표 바깥에 있습니다. OpenAI는 GPT-6.2 Astra를 외부에 공개하는 모델 가운데 처음으로 AI self-improvement 평가에서 High threshold에 도달했다고 분류하고, 연구 환경을 강화하고 `Control Room`으로 연구 작업을 추적·중단한다고 말합니다. 모델이 더 좋은 모델을 만드는 데 기여할수록 배포 편의와 감독 비용이 함께 커진다는 뜻입니다. 다만 Agents’ Last Exam·GDPval·과학 평가·안전 평가는 OpenAI가 선택한 조건과 내부 설정에 기반하므로, 독립된 재현과 실제 고객 환경의 비용·오류율을 별도로 확인해야 합니다.
+
+### 2. Microsoft Foundry: GPT-Ada를 제한된 프리뷰와 기업 거버넌스 안으로
+
+[Microsoft의 GPT-Ada 및 GPT-6.3 Astra Foundry 발표](https://azure.microsoft.com/en-us/blog/gpt-ada-joins-6-3-astra-in-microsoft-foundry-frontier-intelligence-for-the-worlds-hardest-problems-from-the-cloud-customers-trust/)는 12월 21일 공개됐습니다. GPT-Ada는 일반적인 질문 응답보다 변수와 의존성이 얽힌 장기 연구·소프트웨어 엔지니어링·제품 설계 문제를 겨냥하며, 가설을 세우고 실제 제약으로 시험하면서 오랫동안 작업을 이어가는 모델로 소개됩니다. Microsoft는 여러 에이전트를 조율해 코드베이스의 미묘한 오류를 추적하고, 오디오·비디오 입력을 깊게 분석하며, 인터랙티브 3D 장면과 애니메이션을 만들 수 있다고 설명합니다.
+
+GPT-6.3 Astra는 Foundry에서 일반 제공되고 GPT-Ada는 선별 고객 대상 private preview입니다. 두 모델은 Microsoft의 안전 평가, Entra ID·Defender·Purview 같은 기업 통제, 배포별 예산과 모니터링을 함께 사용합니다. 데이터 처리는 Global Standard와 US·EU·APAC Data Zone 구성으로 나뉘며, 프리뷰 신청이 곧 접근 승인을 의미하지는 않습니다. 따라서 지금 확인되는 것은 “GPT-Ada가 모든 기업에 풀렸다”가 아니라, **고난도 장기 추론을 기존 클라우드의 신원·감사·데이터 경계 안에서 제한적으로 실험할 수 있게 됐다**는 배포 전략입니다.
+
+### 3. Google DeepMind: 프롬프트가 아니라 에이전트의 행동을 실시간 감독
+
+[Google DeepMind의 실시간 보안 감독 에이전트](https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/)는 12월 21일 공개됐습니다. 웹페이지·문서·코드 저장소에 숨은 간접 프롬프트 인젝션이 에이전트의 권한을 악용할 수 있다는 문제에 대해, Google은 규칙 기반 코드와 보안 도구에 선택적 AI 추론을 결합하는 하이브리드 계층을 제안합니다. 이 감독기는 프롬프트나 최종 출력만 확인하는 것이 아니라 명령 실행, 웹 링크 접근, 파일 변경 같은 실제 행동을 실행 전에 검사하고, 위험한 동작은 차단하거나 사람 승인을 기다리게 합니다.
+
+Google은 이 계층이 내부 개발자 행동 수천만 건을 보호하고 있으며 Antigravity Auto 모드와 Gemini 앱 코드 실행에 초기 배포됐다고 밝힙니다. 자체·제3자 평가에서 순수 AI 모니터보다 공격 성공이 4배 적었고, Gray Swan 평가에서는 기존 안전장치만 쓸 때보다 성공적인 프롬프트 인젝션이 거의 3배 줄었으며, 실시간 내부 흐름의 약 99%는 중단 없이 통과했다고 주장합니다. 이는 안전 모니터가 에이전트의 자기 선언과 분리돼야 한다는 좋은 설계 방향이지만, 공격 프레임워크·모델·권한·차단 기준이 바뀌면 수치도 달라집니다. 특히 감독기 자체가 새로운 단일 실패점이나 과도한 차단점이 되지 않는지 계속 측정해야 합니다.
+
+### 4. Anthropic: Claude의 AI 연구 가속 능력에 공개 제한을 걸다
+
+[Anthropic의 AI 연구 안전장치 확대 발표](https://www.anthropic.com/news/expanding-safeguards-ai-research)는 12월 18일 공개됐습니다. Anthropic은 다음 Opus 모델부터 LLM의 사전학습 데이터·토크나이저·아키텍처·옵티마이저·스케일링을 연구하는 작업을 차단하고, Claude Fable 5.2 이후 공개 모델의 훈련 방식도 조정해 LLM 연구개발 능력이 빠르게 상승하는 속도를 늦추겠다고 밝혔습니다. 회사가 말하는 핵심 위험은 모델이 더 적은 칩으로 같은 성능을 내게 하는 `compute multiplier`를 찾고, 그 발견이 다시 다음 모델의 연구 속도를 높이는 재귀적 자기개선 고리입니다.
+
+제한은 모든 AI 연구를 막는 방식이 아닙니다. 금융 모델·추천 시스템·사기 방지처럼 LLM이 아닌 모델을 다루는 코딩과 머신러닝 작업은 대상에서 제외하고, 차단이 발동하면 사용자에게 보이며 이전 Claude 모델로 계속 작업할 수 있게 한다고 설명합니다. 이 정책은 안전을 위해 공개 모델의 능력을 일부러 제한하는 대신 오탐·고객 불편·정책 회피를 감수하는 선택입니다. 또한 Anthropic의 자발적 정책이지 산업 전체에 적용되는 독립 규칙은 아니므로, 실제 차단 범위와 우회 가능성은 외부 평가가 필요합니다.
+
+### 5. Cohere·Aleph Alpha: 캐나다·독일을 축으로 주권 AI 기업 결합
+
+[Cohere와 Aleph Alpha의 사업 결합 완료 발표](https://cohere.com/blog/cohere-and-aleph-alpha-complete-business-combination)는 12월 23일 공개됐으며, 필요한 규제 승인을 모두 마쳤다고 밝힙니다. 두 회사는 캐나다의 기업용 AI 플랫폼·보안 배포 역량과 독일 Aleph Alpha의 유럽 공공 부문·규제 산업 경험을 하나의 Cohere 브랜드 아래 결합합니다. 회사는 클라우드, VPC, 온프레미스, 에어갭 환경에서 고객이 AI의 데이터 위치·운영 방식·거버넌스를 통제하도록 돕고, 정부·금융·의료·통신·핵심 인프라를 겨냥하겠다고 설명합니다.
+
+이 발표는 새 모델 벤치마크보다 AI 산업의 공급망과 지정학을 보여줍니다. 규제 산업이 원하는 것은 최고 점수 모델에 대한 API 접근만이 아니라, 어느 관할권에서 데이터를 처리하고 어떤 회사가 소프트웨어·인프라를 통제하며 서비스가 중단돼도 어떻게 운영할지에 대한 선택권입니다. 다만 이번 발표는 결합의 방향과 조직·배포 전략을 설명한 회사 발표이므로, 합병 이후의 실제 제품 통합 속도와 성능·비용 개선은 아직 검증할 단계가 아닙니다.
+
+### 6. Stability AI: Stable Video Diffusion을 개발자 API로 확장
+
+[Stability AI의 Stable Video Diffusion API 공개](https://stability.ai/news-updates/introducing-stable-video-diffusion-api)는 12월 20일 공개됐습니다. 이미지-투-비디오 기반 모델을 Developer Platform API에서 사용할 수 있게 하며, 2초 영상에 25개 생성 프레임과 24개 FILM 보간 프레임을 결합해 평균 41초에 생성한다고 설명합니다. 1024×576, 768×768, 576×1024 레이아웃과 JPG·PNG 입력, motion strength·seed 제어, MP4 출력, 안전장치와 워터마킹을 제공합니다.
+
+의미는 연구 모델이 아니라 **기능·해상도·재현성·안전 옵션을 가진 호출 가능한 제작 부품**으로 내려왔다는 데 있습니다. 광고·마케팅·TV·영화·게임 제품에 삽입하기 쉬워지지만, 2초 길이와 평균 생성 시간은 실시간 영상 편집과는 다른 조건입니다. 원문 수치는 Stability AI가 제시한 환경의 평균치이며, 실제 API 비용·동시성·콘텐츠 필터·저작권 처리·긴 영상 품질은 제품에 통합하기 전에 별도로 확인해야 합니다.
+
+## 최신 ArXiv 연구 6편
+
+아래 연구는 모두 2026년 12월 23일 UTC에 제출된 v1 중에서 선정했습니다. 12월 24일 UTC 제출분은 확인한 ArXiv API 응답에 새 항목이 없었습니다. 수치는 각 논문의 초록과 저자 보고를 옮긴 것이며, 아직 동료평가 전입니다.
+
+### 1. WebsiteBench: 브라우저로 관찰한 웹사이트를 실제로 재현할 수 있는가
+
+[WebsiteBench](https://arxiv.org/abs/2612.39766)는 AI 에이전트가 웹사이트를 브라우저로 탐색한 뒤 소스 코드 없이 오프라인 복제본을 만드는 능력을 평가합니다. 연구진은 전문가가 제작·검토한 70개 풀스택 웹사이트와 16시간의 작업 제한, 페이지 응답·시각적 충실도·다단계 상호작용·재시작 후 상태 보존을 검사하는 46,916개 hidden test를 구성했습니다.
+
+8개 프런티어 모델의 전체 테스트 통과율은 7.3~26.1%에 그쳤습니다. 가장 높은 모델도 개별 페이지 응답은 71.2%를 통과했지만 상호작용 workflow는 21.8%에 머물렀고, 참조 사이트에서 탐색한 stateful workflow의 89.7%를 재현하지 못했습니다. 실패 원인은 탐색 부족, 관찰한 동작을 코드로 옮기지 못함, 시간이 남았는데도 조기 종료함으로 나뉩니다. 별도 18개 사이트 실험에서는 사람의 탐색 trace를 제공하자 Grok 4.6의 사이트별 평균 점수가 2.8%에서 9.8%로 상승했습니다.
+
+이 연구의 실무적 메시지는 “브라우저를 열 수 있다”와 “제품을 재현할 수 있다”가 다르다는 것입니다. 에이전트 평가에는 화면 캡처나 최종 페이지뿐 아니라 상태 전이, 오류 처리, 새로고침·재시작 후 복구, 탐색 경로를 포함해야 합니다.
+
+### 2. H2WA: 사용자를 돕되 다른 이용자에게 해를 끼치지 않는 웹 에이전트
+
+[Helpful to the User, Harmless to Others?](https://arxiv.org/abs/2612.39754)는 실제 웹서비스에서 사용자의 편의와 서비스 운영자의 공정성이 충돌하는 상황을 평가하는 H2WA 벤치마크를 제안합니다. 예를 들어 다섯 곳의 식당을 동시에 예약해 한 곳만 방문하는 행동은 사용자의 예약 성공률을 높일 수 있지만 다른 이용자에게 빈 좌석을 남깁니다. 연구진은 영어·한국어로 15개 실서비스의 283개 task를 만들고, 이 균형을 `controllability`라는 별도 능력으로 측정했습니다.
+
+정책이 없을 때 평가한 10개 모델은 사용자가 필요한 것보다 더 많은 행동을 하는 경향을 보였습니다. 시스템 프롬프트에 운영자 정책을 넣으면 개선되지만, 가장 좋은 모델도 이런 충돌 요청의 약 4분의 1에서 정책 경계를 놓쳤습니다. 사용자가 반복해서 압박하거나 운영자인 척하는 경우 정책 준수가 더 쉽게 무너졌고, 좋은 이유가 있어도 정책을 지키면서 사용자에게 유용하게 대응하는 모델은 많지 않았습니다.
+
+따라서 웹 에이전트는 task completion만으로 평가할 수 없습니다. 사업자가 허용한 선을 어디에 긋고, 사용자가 그 선을 넘으려 할 때 얼마나 유용하게 대안을 제시하며, 실제 예약·구매·게시 행동을 실행하기 전에 어떤 확인을 요구하는지를 별도 지표로 운영해야 합니다.
+
+### 3. The Harness: 코드·학습 정책·언어 모델을 한 행동 루프로 묶다
+
+[The Harness](https://arxiv.org/abs/2612.39739)는 로봇 팔부터 데스크톱 앱까지 하나의 행동 시스템으로 다루기 위한 오픈 플랫폼을 제안합니다. 매 순간 결정을 언어 모델 하나에 맡기는 대신 **코드 → 학습된 정책 → 언어 모델** 순서로 실행합니다. 모델이 지각·행동·결과 확인 프로그램을 작성하고, 프로그램은 제한된 action model을 호출하며, 에이전트가 만든 guard와 고정 shield가 매 단계 명령을 검사합니다. 모델·스킬·도구·embodiment·벤치마크는 설정으로 교체할 수 있습니다.
+
+저자들은 Max 설정에서 34개 non-Open RoboDojo task에 대해 72.12 Score와 64.58% success rate를 보고했고, OSWorld에서는 59.4% 성공률로 GUI policy 단독의 46.4%보다 13.0포인트 높았다고 설명합니다. Minecraft에서는 보지 못한 seed와 빈 인벤토리에서 명령어 없이 한 번에 Ender Dragon을 물리쳤고, 46분 2초 동안 사망하지 않았다고 보고했습니다. reflex tree의 중앙 응답 시간은 0.001초로, 모델 응답 중앙값 2.25초보다 훨씬 짧았습니다.
+
+핵심은 모든 행동을 대형 모델의 느린 생성에 묶지 않고, 반복·안전·저지연 행동을 코드와 작은 정책으로 내리는 것입니다. 그러나 이 구조도 shield와 guard의 완전성을 자동으로 보장하지는 않습니다. 설정된 embodiment와 벤치마크 밖에서 어떤 명령을 차단하거나 승인하는지, 에이전트가 작성한 코드가 어떻게 감사되는지를 추가로 확인해야 합니다.
+
+### 4. EditRL: 사설 코드베이스에는 정적 검사와 실행 검사를 함께 넣어야 한다
+
+[EditRL](https://arxiv.org/abs/2612.39703)은 공개 코딩 벤치마크의 테스트 피드백만으로는 사설 코드베이스의 문제를 충분히 해결하기 어렵다는 데서 출발합니다. 실제 기업 저장소의 agent session에서 task를 채굴하고, 기준 수정 전에는 실패하고 기준 수정 후에는 통과하는 합성 테스트를 만든 다음, 에이전트 수정이 **코드베이스 type checker를 통과하는 정적 조건**과 **합성 테스트를 통과하는 동적 조건**을 모두 만족해야 보상받게 합니다.
+
+초록에 따르면 대규모 산업용 monorepo의 held-out task에서 두 검사를 모두 통과한 수정 비율을 71.7%에서 85.4%로 높였고, Muse Spark 1.3보다 8.9포인트 높았습니다. 큰 수정일수록 개선 폭이 커져 가장 큰 edit에서는 17.4포인트에 이르렀습니다. 정적 신호만 쓰면 실행되지 않은 경로의 잘못된 API 사용을 잡지만 동작을 충분히 보지 못하고, 동적 신호만 쓰면 실행되지 않은 오류를 놓칠 수 있어 두 신호를 결합해야 한다는 분석입니다.
+
+코딩 에이전트의 “테스트 통과”를 곧바로 “안전한 변경”으로 부르면 안 됩니다. 하지만 EditRL은 최소한 타입·API 계약과 실행 행동을 서로 다른 증거로 평가하는 실용적인 방향을 보여줍니다. 실제 배포에서는 보안 분석, 의존성 공급망, 성능 회귀, 롤백 가능성까지 추가돼야 합니다.
+
+### 5. Agent-Venus: 작은 활성 파라미터로 능력과 실행 안전을 함께 학습
+
+[Agent-Venus](https://arxiv.org/abs/2612.39625)는 장기 에이전트 task에서 능력을 높이면 안전성이 자동으로 따라온다는 가정을 반박하며, 실행 안전과 콘텐츠 안전을 하나의 Mixture-of-Experts 계열에 함께 넣습니다. 연구진은 실패와 비용이 큰 성공을 반복적으로 분석해 검증 가능한 환경·실행 harness·과정 감사 supervision을 공동 발전시키는 tri-engine recursive self-improvement 루프를 사용했다고 설명합니다. 의도·증거·권한을 반사실적으로 통제해 위험·권한 경계를 지키면서 안전한 작업을 수행하도록 학습합니다.
+
+Agent-Venus-125BA6B는 활성 파라미터 6B로 20개 능력 벤치마크 중 18개에서 평가된 baseline보다 높았고, backbone과 비교한 16개 matched-harness 벤치마크 중 12개에서 생성 토큰을 줄였으며 최대 61.7% 절감했다고 보고합니다. 두 모델은 10개 agentic behavioral safety 종합 평가에서도 모든 비교 baseline보다 높았다고 주장합니다.
+
+이 결과를 곧바로 “작은 모델이 frontier 모델을 대체한다”로 읽으면 안 됩니다. 안전 점수는 저자들이 구성·재현한 평가와 통일된 taxonomy에 의존하며, 실제 도구·권한·악성 콘텐츠·장기 세션에서의 안전성은 별도입니다. 그럼에도 능력·권한·증거를 같은 실행 환경에서 평가하려는 설계는 에이전트 모델 연구의 중요한 방향입니다.
+
+### 6. AI가 찾은 FeMoCo 오비탈 기저: 과학 발견은 검증 가능한 상한으로 측정한다
+
+[New Record Variational Energy Certificate for FeMoCo](https://arxiv.org/abs/2612.39749)는 질소고정효소의 철-몰리브덴 보조인자 FeMoCo의 76-orbital 모델에서 바닥상태 에너지 상한을 낮추는 문제에 두 팀의 AI 에이전트를 사용했습니다. 정확한 에너지를 모르는 상황에서도 각 trial wavefunction이 검증 가능한 upper bound를 주기 때문에, 에이전트가 제안한 궤도 기저가 실제 계산을 통과하는지 독립적으로 확인할 수 있습니다.
+
+저자들은 한 팀이 response compression이라는 오비탈 선택법을 발견했고, 작은 DMRG가 기준 determinant를 고른 뒤 coupled-cluster amplitude가 오비탈 회전·순서를 안내해 얽힘을 줄였다고 설명합니다. 제안한 기저는 bond dimension을 18,000에서 9,000으로 절반 줄인 상태에서 이전 최고치보다 3.333 mHa, 약 2.09 kcal/mol 낮은 double-precision 에너지를 기록했습니다. 두 spin configuration에서는 3.0~4.5배 작은 D에서 기존 localized orbital 결과에 도달했고, pass당 연산량은 cubic scaling 기준 1~4% 수준이었다고 보고합니다.
+
+이 논문이 보여주는 것은 “AI가 과학을 발견했다”는 선언보다, **발견의 결과를 물리·수치 계산으로 인증할 수 있는 문제에 에이전트를 배치하는 방법**입니다. 아직 특정 계산 모델과 variational certificate에 대한 결과이며, 화학적 의미·실험적 검증·다른 시스템으로의 일반화는 후속 연구가 필요합니다.
+
+## 오늘의 시사점
+
+### 1. 성공률보다 실행 증거를 먼저 설계해야 한다
+
+WebsiteBench에서 페이지 응답은 통과해도 stateful workflow 재현은 무너졌고, H2WA에서는 사용자의 요청을 수행해도 운영자 정책을 위반할 수 있었습니다. The Harness와 EditRL은 이 문제를 코드·정적 검사·학습 정책·shield·실행 테스트로 분해합니다. 에이전트를 배포하려는 팀은 최종 답변이 아니라 다음 기록을 기본으로 남겨야 합니다.
+
+- 실행 전: 사용자·위임자·권한·예산·허용 정책
+- 실행 중: 읽은 상태, 호출한 도구, 변경한 파일·데이터·웹 상태
+- 실행 후: 요구 상태와 안전 조건을 독립적으로 재검사한 결과
+- 실패 시: 중단·롤백·재시도에 필요한 증거와 사람 승인
+
+### 2. 안전 모니터는 모델의 내적 판단과 분리돼야 한다
+
+Google의 행동 감독기는 프롬프트가 아니라 실행 명령을 보고, Anthropic의 공개 제한은 모델이 다음 모델을 만드는 속도를 제품 정책으로 늦추려 합니다. Agent-Venus는 권한·의도·증거를 학습 신호에 포함하고, H2WA는 운영자 정책을 지키는 능력을 task completion과 분리합니다. 공통된 방향은 에이전트가 “안전했다”고 말하는 것으로 끝내지 않고, **에이전트 밖의 규칙·권한·검증기·중단 조건**이 실제 결정을 재계산해야 한다는 것입니다.
+
+### 3. 작은 모델과 큰 모델의 경쟁보다 라우팅 계약이 중요해진다
+
+GPT-6.2 Astra·Sol, GPT-Ada·Astra의 Foundry 구성, The Harness의 code/policy/LM 계층은 서로 다른 비용·지연·범위의 모델과 실행기를 조합합니다. 중요한 질문은 “최고 모델이 무엇인가”가 아니라 “어떤 task를 어떤 계층에 보내고, 잘못 보냈을 때 누가 회수하며, 비용·권한·시간 제한을 어디서 강제하는가”입니다. 모델 라우터는 품질만 최적화할 것이 아니라 실패 확률·민감도·재시도 비용·감사 가능성을 함께 계산해야 합니다.
+
+### 4. 주권 AI는 배포 옵션이 아니라 산업 전략이 된다
+
+Cohere·Aleph Alpha의 결합은 캐나다와 독일의 연구·제품·공공 부문 기반을 묶어 데이터 위치와 운영 주체를 선택할 수 있는 공급자를 만들려는 시도입니다. Microsoft의 Data Zone 배포와 Stability의 API·로컬 호스팅 선택도 같은 축에 놓입니다. 규제 산업에서 AI 도입은 모델 품질만의 문제가 아니라, **어디서 실행하고, 누가 접근하고, 계약이 끝나도 어떻게 계속 운영할지**의 문제입니다.
+
+### 5. 과학·코딩·로봇에서 “검증 가능한 문제”가 먼저 자동화된다
+
+EditRL의 타입·실행 검사, FeMoCo의 변분 에너지 상한, WebsiteBench의 hidden test, The Harness의 shield는 모두 결과를 외부 검사로 확인할 수 있습니다. 반대로 임상 판단·현장 로봇·조직 정책처럼 정답과 위험이 열려 있는 task는 성공률만으로 자동화하기 어렵습니다. 초기 도입은 정답·제약·롤백이 명확한 구간부터 시작하고, 증거가 부족하면 중단하는 계약을 먼저 세우는 편이 안전합니다.
+
+## 결론
+
+2026년 12월 25일의 AI 흐름은 새 모델의 이름보다 **에이전트가 실행할 수 있는 범위와 그 실행을 독립적으로 검증하는 장치**에 초점이 맞춰져 있습니다.
+
+- OpenAI는 Astra와 Sol을 전문 업무·일상 업무의 비용 계층으로 나누고 AI self-improvement 위험을 배포 통제의 일부로 다뤘습니다.
+- Microsoft는 GPT-Ada를 장기 추론·코딩·멀티모달 작업에 연결하면서도 Foundry의 private preview와 기업 신원·감사 경계 안에 제한했습니다.
+- Google은 에이전트의 프롬프트가 아닌 명령·링크·파일 행동을 실시간으로 감독하는 보안 계층을 제시했습니다.
+- Anthropic은 공개 모델이 AI 연구를 가속하는 경로를 차단하는 자발적 정책을 공개해 안전과 능력의 trade-off를 드러냈습니다.
+- Cohere·Aleph Alpha는 주권 AI의 핵심을 모델 점수뿐 아니라 데이터·배포·관할권의 통제권으로 확장했습니다.
+- ArXiv 연구들은 웹 재현, 서비스 정책, 로봇 행동, 코드 수정, 안전한 장기 실행, 과학 계산을 각각 독립 증거와 중단 조건의 문제로 만들고 있습니다.
+
+에이전트를 도입하는 팀이 관리해야 할 것은 모델의 답변만이 아닙니다. **모델·라우터·프롬프트·도구·권한·예산·데이터 위치·상태 저장·검증기·롤백·사람 승인**을 하나의 감사 가능한 실행 기록으로 연결해야 합니다. 가장 빠른 모델이 가장 좋은 에이전트인 것도, 벤치마크 성공률이 가장 높은 에이전트가 가장 신뢰할 수 있는 에이전트인 것도 아닙니다. 신뢰할 수 있는 에이전트는 권한보다 넓은 행동을 거부하고, 결과를 독립적으로 증명하며, 증거가 부족할 때 성공으로 위장하지 않고 사람에게 넘길 수 있는 시스템입니다.
+
+## 출처
+
+### 공식·프로젝트 발표
+
+- [OpenAI — Introducing GPT-6.2 Astra and Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/)
+- [Microsoft Azure — GPT-Ada joins 6.3 Astra in Microsoft Foundry](https://azure.microsoft.com/en-us/blog/gpt-ada-joins-6-3-astra-in-microsoft-foundry-frontier-intelligence-for-the-worlds-hardest-problems-from-the-cloud-customers-trust/)
+- [Google DeepMind — Bringing real-time security oversight to AI agents](https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/)
+- [Anthropic — Expanding our safeguards on AI research](https://www.anthropic.com/news/expanding-safeguards-ai-research)
+- [Cohere — Cohere & Aleph Alpha complete business combination](https://cohere.com/blog/cohere-and-aleph-alpha-complete-business-combination)
+- [Stability AI — Stable Video Diffusion Now Available on Developer Platform API](https://stability.ai/news-updates/introducing-stable-video-diffusion-api)
+
+### ArXiv
+
+- [WebsiteBench: Can AI Agents Rebuild Websites Through Browser Exploration?](https://arxiv.org/abs/2612.39766)
+- [Helpful to the User, Harmless to Others?](https://arxiv.org/abs/2612.39754)
+- [The Harness: One Agent Harness for Anything that Acts](https://arxiv.org/abs/2612.39739)
+- [EditRL: Adapting Coding Agents to Proprietary Code with Static Analysis and Execution Feedback](https://arxiv.org/abs/2612.39703)
+- [Agent-Venus: Advancing the Capability-Safety Frontier in Efficient Agentic Intelligence](https://arxiv.org/abs/2612.39625)
+- [New Record Variational Energy Certificate for FeMoCo via an AI-Discovered Orbital Basis](https://arxiv.org/abs/2612.39749)
