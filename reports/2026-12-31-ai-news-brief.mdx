@@ -1,0 +1,151 @@
+---
+title: "[NEWS] 2026-12-31 AI 뉴스 브리프: 에이전트의 병목은 지능이 아니라 실행 계층"
+description: "OpenAI SDK·PyTorch/AMD·Baseten·Muse·Modular의 최신 AI 인프라 발표 6건과 ArXiv 최신 연구 6편을 바탕으로, 에이전트의 경쟁력이 모델 점수에서 세션·메모리·권한·복구·검증 계층으로 이동하는 흐름을 정리했습니다."
+pubDate: "2026-12-31"
+category: "A.I"
+tags: ["AI 뉴스", "AI 에이전트", "AI 인프라", "LLM 서빙", "AI 안전", "ArXiv"]
+---
+
+## 한눈에 보는 오늘의 흐름
+
+오늘 발표와 연구를 한 문장으로 묶으면 **에이전트의 다음 병목은 추론 능력 자체가 아니라 실행 계층**입니다. OpenAI의 최신 Node SDK는 모델 목록 조회를 넘어 세션·함수 호출 이력·웹훅·조직 권한을 다루는 클라이언트 계층으로 확장됐고, PyTorch와 AMD의 발표는 거대 멀티모달 모델을 실제 GPU에서 더 많은 사용자에게 서비스하기 위한 커널과 KV 캐시를 다룹니다.
+
+Baseten은 사이버 보안 작업에서 불필요한 거부를 줄이되 내부 활성값 모니터링으로 오용을 감시하는 접근을 내놓았습니다. Meta 계열 Muse Inference는 긴 컨텍스트·도구 호출·ARM64 CUDA·로컬 실행을 한 번에 다듬었고, Modular MAX는 모델별 레거시 경로를 ModuleV3와 자동 API 라우팅으로 정리했습니다. 공통점은 “더 큰 모델”보다 **상태를 유지하고, 비용을 낮추고, 권한을 좁히고, 실패를 복구하는 런타임**에 투자한다는 점입니다.
+
+ArXiv에서도 같은 문제가 더 세밀하게 나타납니다. Computer-use 에이전트는 화면이 갱신되는 대기 시간을 추론으로 바꾸고, 메모리 연구는 이전 작업의 위험이 다음 작업으로 번지는 경로를 측정합니다. 다중 턴 코딩 벤치마크는 최종 결과만 통과해도 중간의 요구사항 회귀를 놓칠 수 있음을 보이고, 로봇·신약 연구 에이전트는 사람의 개입 시점과 증거 요건을 평가 안에 넣습니다.
+
+> **읽기 기준**: 공식 발표의 성능·비용·지원 범위는 각 프로젝트가 공개한 자체 측정 또는 릴리스 노트입니다. 동일한 하드웨어·데이터·프롬프트로 독립 재현된 일반 법칙으로 해석하지 않았습니다. ArXiv 항목은 API가 반환한 2026년 12월 29일 제출분 중 전날 브리프와 겹치지 않는 6편을 골랐으며, 모두 동료심사 전 사전공개 논문입니다.
+
+## 최근 공식·프로젝트 발표 6건
+
+### 1. OpenAI Node SDK: API 호출 라이브러리에서 에이전트 세션 계층으로
+
+[OpenAI Node SDK v7.83.0 릴리스](https://github.com/openai/openai-node/releases/tag/v7.83.0)는 단순한 모델·응답 API의 타입 업데이트보다 에이전트 운영에 필요한 계약을 넓혔습니다. 모델 목록은 `after`, `limit`, `order`를 이용한 커서 페이지네이션과 비동기 반복을 지원하고, 에이전트 세션은 사용자·개발자·어시스턴트 메시지뿐 아니라 과거 함수 호출과 결과를 함께 시작점으로 받을 수 있습니다. 어시스턴트 메시지에는 `commentary`와 `final_answer` 단계도 지정할 수 있습니다.
+
+또한 세션·턴·함수 호출 ID를 `agent.session.async_action_requested` 웹훅으로 받을 수 있고, `api_key_spend_limit_exceeded`와 `audio_input_unavailable` 같은 턴 오류가 추가됐습니다. 조직·프로젝트 키 만료 정책과 프로젝트 Cyber 접근 설정도 읽을 수 있어, 모델 호출을 애플리케이션 이벤트·비용 한도·감사 흐름 안에 넣는 방향이 분명합니다.
+
+호환성 변경도 실무적입니다. `client.models.list()`에 `path`나 `defaultBaseURL`을 첫 인자로 넣던 코드는 두 번째 옵션 인자로 옮겨야 하며, 그렇지 않으면 타입 오류 또는 런타임 실패가 발생합니다. 이번 릴리스가 보여주는 것은 새 모델의 벤치마크가 아니라 **에이전트 호출의 상태와 결과를 표준 객체로 고정하는 일**입니다. 따라서 기존 SDK를 올릴 때는 모델 타입보다 페이지네이션·세션 이력·웹훅·오류 처리의 회귀 테스트가 먼저입니다.
+
+### 2. PyTorch·Meta·AMD: 816B Muse Spark Open의 디코드 지연을 커널로 줄이다
+
+[PyTorch의 TLX 커널 발표](https://pytorch.org/blog/faster-muse-spark-open-decoding-on-amd-mi350x-with-tlx-kernels/)는 Meta의 오픈 웨이트 멀티모달 MoE 모델 Muse Spark Open을 8개의 AMD MI350X에서 서비스하는 사례입니다. 모델은 총 816B 파라미터, 토큰당 약 42B 활성 파라미터, 1M 토큰 컨텍스트를 갖고 있으며, 공개 SGLang ROCm 레시피의 나머지 서빙 스택은 유지한 채 여러 GPU 커널을 Meta의 TLX 커널로 교체했습니다.
+
+발표된 3회 반복 중앙값 기준으로 출력 토큰당 시간(TPOT)은 배치 1~64에서 기존 SGLang 1.0.0보다 19~61% 낮아졌습니다. GPU당 출력 처리량은 배치 1에서 13→34 tokens/s, 배치 64에서 278→349 tokens/s로 제시됐습니다. GSM8K·AIME26·GPQA Diamond·MindCube·Video-MME의 쌍별 차이는 95% 부트스트랩 구간에서 통계적으로 확정된 회귀를 보이지 않았다고 합니다.
+
+그러나 속도 향상에 대가가 없는 것은 아닙니다. 전문가 복사와 모노커널 통합 때문에 로딩 시 GPU당 가중치가 stock의 87.4GB에서 186.5GB로 늘고, KV 캐시 풀은 19.2M에서 3.1M 토큰으로 줄었다고 보고합니다. 따라서 이 결과는 모든 부하에서 더 싸다는 뜻이 아니라, **커널 최적화로 디코드 병목을 줄이는 대신 메모리와 배치 운영 조건을 함께 조정한 사례**입니다. TLX의 SGLang 업스트림 통합과 MI450 검증은 아직 후속 과제로 남아 있습니다.
+
+### 3. AMD ROCm: 3비트 Octave KV로 긴 컨텍스트 동시 사용자를 늘리다
+
+[AMD ROCm의 Octave KV 발표](https://rocm.blogs.amd.com/software-tools-optimization/di-octavekv-mi355x/README.html)는 계산량보다 KV 캐시 용량이 먼저 한계에 도달하는 장시간 에이전트 서빙을 겨냥합니다. AMD Instinct MI355X에서 vLLM의 대형 희소 어텐션 MoE 모델에 네이티브 3비트 KV 형식을 적용해, stock KV 대비 모델별로 1.6~2.2배의 토큰을 같은 HBM에 담는다는 설계입니다.
+
+발표된 설정에서 GLM-5.3은 256K 컨텍스트·64명 사용자 조건에서 AgentX 처리량이 971→1,714 tokens/s/GPU로 76% 증가했고, Kimi-K3.1은 512K·32명에서 758→975로 29% 증가했습니다. MiniMax-M3는 256K·128명에서 5,250→5,238로 비슷했지만, stock의 KV가 가득 차는 조건에서 지연과 수용량의 이점이 나타나는 구조입니다. GLM-5.3과 Kimi-K3.1은 최대 967K 토큰, MiniMax-M3는 508K까지의 needle 테스트에서 두 형식 모두 100%를 기록했다고 합니다.
+
+범위는 제한적입니다. GSM8K와 특정 needle 회수 외의 과제는 평가하지 않았고, 낮은 부하에서는 MiniMax-M3가 stock보다 약 10% 느린 경우도 있었습니다. AgentX는 16개 GPU에서 900초 실행과 300초 워밍업을 사용한 특정 재생 시나리오입니다. 그러므로 핵심 교훈은 “3비트가 항상 빠르다”가 아니라, **KV 용량이 병목인 에이전트 워크로드에서 메모리 포맷이 사용자 수와 TTFT를 좌우한다**는 것입니다.
+
+### 4. Baseten Trusted Access: 보안 작업의 거부율과 오용 감시를 분리하다
+
+[Baseten Trusted Access](https://www.baseten.co/blog/introducing-baseten-trusted-access/)는 검증된 보안 팀에 사이버 방어용 AI 접근을 제공하는 프로그램입니다. 지원 범위는 보안 코드 리뷰, 침투 테스트, 레드팀, adversary emulation, 탐지 엔지니어링이며, 조직 검증·무역 규정 심사·테스트 범위 합의·오용 모니터링 동의를 요구합니다. 개인 연구자는 초기 대상이 아니고, 승인된 팀의 접근은 2027년 초부터 시작된다고 설명합니다.
+
+출시 모델은 Inkling 2 Small, DeepSeek V4.1 Flash, GLM 5.3 Flash, GLM 5.3의 선호도 튜닝 버전입니다. 보안 엔지니어가 자기 코드의 취약점을 재현하는 테스트를 요청할 때 모델이 공격자로 오인해 거부하는 문제를 줄이되, 단순히 거부를 제거하지 않고 “회귀 테스트를 선호하는 응답”을 학습시키는 방식입니다.
+
+Goodfire와의 Project Beacon 활성값 모니터는 모델 내부 활성에서 사이버 방어 범위를 벗어난 사용, 악성 행동, 샌드박스 탈출 같은 신호를 찾는다고 합니다. 텍스트에 드러나지 않는 latent reasoning도 감시 대상으로 삼는 설계입니다. Baseten은 자체 Cartographer와 오픈 모델 조합이 단순 하네스의 프론티어 모델보다 검증된 취약점당 비용을 약 100배 줄였다고 주장하지만, 이는 공급자 사례입니다. 이번 발표의 실무 포인트는 **거부율 조정과 능력 감시를 같은 문제로 뭉개지 않는 것**입니다.
+
+### 5. Meta 계열 Muse Inference RC8: 로컬 에이전트 실행의 긴 컨텍스트·도구 호출을 정리
+
+[Meta Models의 Muse Inference 0.1.0rc8](https://github.com/meta-models/muse-inference/releases/tag/v0.1.0rc8)는 Glimmer 계열을 로컬 환경에서 서비스하기 위한 프리릴리스입니다. Linux ARM64 CUDA 휠을 추가하고, Glimmer 1.5의 Metal·ROCm 기본 컨텍스트를 1,048,576 토큰으로 올렸습니다. `pull`은 Hub 파일 다이제스트가 바뀐 경우에만 내려받고, `serve`는 오프라인 상태를 유지하도록 바뀌었습니다.
+
+도구를 사용하는 에이전트 관점의 변경도 있습니다. 스트리밍 중 도구 호출을 처리하고, 고아 태그나 여러 도구 메시지에 걸친 잘못된 마크업을 거부하며, 두 번째 도구 호출이 시작될 때 첫 번째 호출만 실행하도록 잘라내지 않습니다. Apple Silicon에서는 M4 Max Glimmer 30B의 32K 컨텍스트 16행 검증 시간이 144ms에서 95ms로 줄었다는 upstream 벤치마크가 제시됐고, DGX Spark의 새 Glimmer 1.5 export는 solo decode가 4~5% 개선됐다고 합니다. 이는 전체 생성 속도나 모든 GPU의 보증이 아닌 특정 검증 시간·환경의 수치입니다.
+
+새 ARM64 CUDA 휠은 Python 3.11+, Linux glibc 2.34+, NVIDIA CUDA 13.2 드라이버 등 조건이 필요하며, RC8은 프리릴리스입니다. 긴 컨텍스트의 기본값이 커졌다는 사실만으로 메모리에 1M 토큰이 항상 들어간다는 뜻도 아닙니다. 이번 릴리스는 **로컬 에이전트의 재현성·도구 호출·캐시 수명주기**가 모델 선택만큼 중요하다는 점을 보여줍니다.
+
+### 6. Modular MAX nightly: 모델별 레거시 경로를 줄이고 API 노출을 자동화
+
+[Modular MAX nightly 릴리스](https://max.modular.com/releases/nightly/)는 “아직 작업 중”인 nightly 빌드이지만, 추론 서버의 운영 방향을 잘 보여줍니다. 많은 모델을 ModuleV3 구현으로 옮기고, 이미지·비디오·오디오 모델을 포함해 지원되는 API 라우트를 `MAX_SERVE_API_TYPES` 환경변수 없이 자동으로 마운트합니다. 사용하지 않는 KServe `/v2/*` 스텁 라우트와 일부 레거시 구현·옵션은 제거됐습니다.
+
+성능·재현성 측면에서는 네트워크 볼륨의 차가운 safetensors 체크포인트를 페이지 캐시에 먼저 읽어 들이는 경로가 fault-driven pass보다 17~18배 빠르다고 설명합니다. sparse attention indexer와 fused top-k/top-p 샘플러는 결정적 커널을 기본값으로 사용해 동일 입력·시드에서 같은 토큰을 얻도록 했고, 벤치마크에는 이미지 재사용 풀과 steady-state 지연시간 이상치 제거를 없앤 꼬리 지연 측정이 추가됐습니다.
+
+대신 호환성 비용이 큽니다. 이전 버전에서 export한 artifact는 다시 export해야 하며, 일부 Qwen·DeepSeek·Mamba·GPT-OSS 경로와 speculative decoding 플래그가 제거됐습니다. 따라서 nightly의 의미는 단순한 기능 추가보다 **지원 모델을 하나의 런타임 계약으로 정리하는 과정**에 있습니다. 운영 배포에서는 자동 라우팅의 편의보다 artifact 재생성, 제거된 플래그, 모델별 검증 결과를 먼저 확인해야 합니다.
+
+## 최신 ArXiv 연구 6편
+
+### 1. EchoCUA: 화면 갱신 대기 시간을 추론으로 바꾸는 Computer-use 에이전트
+
+[EchoCUA](https://arxiv.org/abs/2612.47105)는 GUI를 조작하는 에이전트가 멀티모달 모델 호출과 화면 갱신 대기를 번갈아 수행한다는 점에 주목합니다. 이전 응답에서 재사용할 수 있는 후보와 경량 draft 모델의 후보를 하나의 speculation tree로 합쳐 단일 forward pass로 검증하고, 액션 뒤에는 적응형 시각 안정화로 스크린샷을 빨리 풀어 주면서 공통 컨텍스트 prefill과 다음 화면의 추론을 병렬로 시작합니다.
+
+OSWorld와 MobileWorld 실험에서 디코딩 속도는 1.55~3.09배, 자동회귀 기준 대비 전체 작업 시간은 39.7~53.8% 줄었고 task success rate는 보존했다고 보고합니다. 중요한 것은 모델의 파라미터를 키운 것이 아니라 **GPU가 기다리는 동안 다음 행동을 미리 준비하는 스케줄링**입니다. 실제 브라우저·모바일 환경의 화면 안정화 정책과 오작동 비용까지 포함한 재현이 필요하므로, 논문의 숫자를 모든 GUI 작업에 일반화해서는 안 됩니다.
+
+### 2. MemResidue: 에이전트 메모리에서 위험이 다음 작업으로 남는 경로 측정
+
+[MemResidue](https://arxiv.org/abs/2612.47006)는 현재 작업 결과가 안전해도 이전 작업에서 생성된 메모리 기록이 다음 작업에 위험을 전파할 수 있다는 문제를 “memory residue”로 정의합니다. 세 개의 작업으로 구성된 Answer·Execution 트랙에서 첫 작업의 원문을 숨긴 뒤, 생성된 메모리 carrier를 남긴 branch와 제거한 branch를 비교합니다.
+
+18개 모델·191개 사례의 원래 설정에서 Formation 평균은 Answer 65.1%, Execution 32.6%였고, carrier를 유지하면 Gen2 residue가 각각 12.2·5.8%포인트 증가했습니다. SafePrompt와 메모리 screening의 효과도 별도로 측정했으며 A-MEM, A-MemGuard, Mem0 같은 실제 메모리 관리·방어 조합으로 진단을 확장했습니다. 저자들은 이것이 출처 관련 기록 상태와 행동을 분리해서 재는 진단이며 미래의 실제 피해를 증명하는 지표는 아니라고 명시합니다. 에이전트 메모리는 단순한 생산성 기능이 아니라 **데이터 계보와 위험 회수 정책을 가진 보안 저장소**로 봐야 합니다.
+
+### 3. RealCodeBench: 최종 코드 점수만으로는 다중 턴 개발을 평가할 수 없다
+
+[RealCodeBench](https://arxiv.org/abs/2612.46964)는 실제 contributor-agent 세션에서 재구성한 100개 다중 턴 시나리오로 코딩 에이전트를 평가합니다. 요구사항이 바뀌고 외부 의존성이 움직이며 중간 실패 뒤 감독·재작업이 필요한 현실을 반영하기 위해, 각 턴에서 그때 공개됐고 아직 유효한 조건만 검사합니다. 이전 조건을 깨는 회귀와 사용자의 의도 변경을 구분하고 Lifecycle Score로 중간 실패를 감점합니다.
+
+9개 코딩 에이전트 평가에서 최고 성공 에이전트인 GPT-6.2 Sol도 모든 요구사항을 끝까지 만족한 시나리오는 22%에 그쳤지만 평균 Final Score는 88.81/100이었습니다. 즉 최종 파일이 그럴듯해도 **중간 상태·오래된 요구사항·턴 간 회귀**를 놓칠 수 있다는 뜻입니다. 기업이 코딩 에이전트를 도입할 때는 마지막 diff만 승인하지 말고, 요구사항 버전과 각 도구 호출의 결과를 lifecycle 단위로 보존해야 합니다.
+
+### 4. PanoExchange: 여러 에이전트가 같은 세계를 보도록 공유 파노라마 상태를 만든다
+
+[PanoExchange](https://arxiv.org/abs/2612.47118)는 서로 다른 시점의 에이전트가 같은 환경을 생성할 때, 각 관점이 그럴듯해도 전체 장면이 불일치하는 문제를 다룹니다. 연구진은 각 perspective stream을 독립적으로 예측하는 대신 명시적인 공유 장면 상태와 관찰을 함께 예측합니다.
+
+깊이 기반 장면 정렬로 초기 관찰을 sparse panorama에 투영해 공유 상태를 만들고, PanoExchange Attention으로 기하에 맞는 토큰 대응을 통해 관점별 로컬 증거와 변화하는 파노라마 맥락을 양방향으로 교환합니다. 또한 카메라 움직임 세 단계에 대해 동기화된 perspective·panoramic 영상, 카메라 자세·행동·텍스트 주석을 묶은 PanoXAgent 데이터셋을 구성했습니다. 핵심은 영상 품질의 평균 점수보다 **여러 에이전트가 공유하는 세계 상태를 편집·검증 가능한 중간 표현으로 만드는 것**입니다.
+
+### 5. DuoRUA: 로봇이 말하면서 듣고 움직이며 이미 내린 선택을 되돌린다
+
+[DuoRUA](https://arxiv.org/abs/2612.46803)는 사람의 말이 끝난 뒤 반응하는 로봇 대신, 다음 행동을 알게 되는 즉시 말하고 말하는 동안 듣고 움직이는 full-duplex robot-use agent를 제안합니다. VLM이 만든 행동 계획의 각 단계에 버전과 no-return 지점을 부여하고, 입·귀·손이 하나의 시계와 agenda를 공유하게 합니다.
+
+시뮬레이션·합성 음성·대부분 알려진 물체 위치 조건에서, 첫 선택이 틀린 뒤 행동을 설명하는 문장이 on-time success를 44.0%에서 67.8%로 올렸습니다. 로봇이 말할 때 마이크를 닫으면 46.1%포인트의 손실이 생겼고, 코드로 팔을 직접 제어하는 Fast-RUA에서는 변경 요청 120건 중 44건이 제시간에 종료돼, 단계 사이에서만 듣는 기준의 1건보다 많았습니다. 다만 물리 세계의 다양성과 실제 음성 간섭을 충분히 검증한 결과는 아닙니다. 사람의 수정 가능성을 높이는 **예고·중단·버전 관리**가 속도보다 중요한 안전 인터페이스가 될 수 있습니다.
+
+### 6. DrugArc: 신약 개발 에이전트는 답변이 아니라 다음 연구 결정을 통과해야 한다
+
+[DrugArc](https://arxiv.org/abs/2612.46573)는 암 연구를 중심으로 신약 발견·개발 7개 영역의 191개 연구 과업을 묶습니다. 과업은 문헌·증거 수집, 정량 분석, 생물학·임상 해석, 필요할 경우 정당화된 다음 연구 행동까지 요구합니다. 점수는 부분적인 과학적 성취를 재는 Criterion Success Rate(CSR)와, 모든 필수 기준을 만족한 실행 비율인 Task Success Rate(TSR)를 분리합니다.
+
+9개 모델이 평가된 95개 matched task에서 평균 정규화 점수는 29.3~81.4/100 범위였고, 8개 모델·24개 과업의 384개 assignment에서는 CSR 53.5%, TSR 18.5%(71건)였습니다. 75점 이상을 받은 44개 실행 중 13개는 필수 기준 하나를 놓쳤습니다. 이는 평균적인 답변 품질과 **의사결정에 필요한 증거 요건을 모두 충족했는지**가 다르다는 뜻입니다. 과학 에이전트를 연구자에게 맡길 때는 주장 생성보다 evidence acquisition, criterion audit, unresolved requirement를 출력 계약에 넣어야 합니다.
+
+## 오늘의 시사점
+
+### 1. 에이전트 인프라는 “호출”에서 “상태 머신”으로 이동한다
+
+OpenAI SDK의 세션·웹훅·오류 ID, Muse Inference의 cache·tool-call 상태, Modular의 artifact와 API 라우트 변경은 모두 모델 호출을 한 번의 함수로 보지 않습니다. 시작·진행·중단·복구·완료·실패를 구분하는 상태 머신이 에이전트 제품의 기본 단위가 되고 있습니다. 팀은 모델 교체 전에 세션 스키마와 도구 결과 저장소를 먼저 고정해야 합니다.
+
+### 2. 긴 컨텍스트의 경쟁력은 토큰 수가 아니라 동시성·회수·비용이다
+
+Octave KV는 같은 메모리에서 더 많은 사용자를 수용하고, TLX는 디코드 커널을 줄이며, EchoCUA는 기다리는 시간을 선행 추론으로 바꿉니다. 이 세 결과는 “1M 컨텍스트 지원”이라는 한 숫자보다 **어떤 부하에서 몇 명이 얼마의 TTFT로 작업을 끝내는가**가 중요하다는 사실을 보여줍니다. 벤치마크에는 워밍업·캐시 상태·실패 재시도·비용을 함께 기록해야 합니다.
+
+### 3. 메모리와 권한은 기능이 아니라 위험 전파 경로다
+
+MemResidue의 carrier, Baseten의 활성값 모니터, OpenAI SDK의 지출 한도·프로젝트 접근 설정은 서로 다른 층이지만 같은 질문을 던집니다. 에이전트가 기억하거나 호출할 수 있는 것을 누가 승인하고, 문제가 생겼을 때 얼마나 빨리 지우고 끊을 수 있는가? 메모리 항목에는 출처·유효기간·민감도·삭제 가능성을 붙이고, 인증 토큰과 도구 권한에는 회수 시간을 정의해야 합니다.
+
+### 4. 평가의 중심을 최종 결과에서 과정과 증거로 옮겨라
+
+RealCodeBench는 중간 회귀를, DrugArc는 필수 과학 기준을, DuoRUA는 사람의 중단 요청을, PanoExchange는 공유 세계 상태를 평가에 넣습니다. “최종 답이 맞았는가”만으로는 실세계 자동화의 안전성을 설명할 수 없습니다. 독립 성공 판정, 실행 중간 상태, 근거의 계보, 사람의 개입 지점을 함께 저장하는 **검증 가능한 자동화율**이 더 유용한 KPI입니다.
+
+## 결론
+
+오늘의 변화는 새로운 모델 하나보다 에이전트 운영 계층이 성숙하고 있다는 데 있습니다. OpenAI SDK는 세션과 권한 이벤트를 클라이언트 계약에 넣었고, PyTorch·AMD는 메모리와 커널을 조정해 거대 모델의 실제 동시성을 높였습니다. Baseten은 방어 작업의 유용성과 오용 감시를 분리했고, Muse와 MAX는 로컬·멀티모달·결정적 실행의 세부 계약을 다듬었습니다.
+
+ArXiv 연구는 그 위에서 실패를 측정하는 방법을 확장합니다. 화면 대기와 KV 메모리, 과거 기록의 잔류 위험, 다중 턴 회귀, 공유 세계의 일관성, 로봇의 중단 가능성, 신약 의사결정의 증거 요건이 모두 평가 대상이 됩니다.
+
+따라서 오늘 기업이 점검할 것은 모델의 최대 점수보다 다음 네 가지입니다. **세션이 중단 후 복구되는가, 권한과 메모리를 회수할 수 있는가, 성공을 독립적으로 판정하는가, 실패 과정과 근거를 재생할 수 있는가.** 이 네 계층이 갖춰져야 모델을 교체해도 에이전트 시스템의 신뢰성이 유지됩니다.
+
+## 출처
+
+### 공식 발표·프로젝트
+
+- [OpenAI Node SDK v7.83.0](https://github.com/openai/openai-node/releases/tag/v7.83.0)
+- [Faster Muse Spark Open decoding on AMD MI350X with TLX kernels — PyTorch](https://pytorch.org/blog/faster-muse-spark-open-decoding-on-amd-mi350x-with-tlx-kernels/)
+- [DI Series: Serve More Long-Context Users on AMD Instinct MI355X GPUs with Octave KV](https://rocm.blogs.amd.com/software-tools-optimization/di-octavekv-mi355x/README.html)
+- [Introducing Baseten Trusted Access](https://www.baseten.co/blog/introducing-baseten-trusted-access/)
+- [Muse Inference 0.1.0rc8](https://github.com/meta-models/muse-inference/releases/tag/v0.1.0rc8)
+- [MAX nightly — Modular](https://max.modular.com/releases/nightly/)
+
+### ArXiv
+
+- [EchoCUA: Accelerating Computer-Use Agents with Lossless Speculation on Tokens and Screenshots](https://arxiv.org/abs/2612.47105)
+- [MemResidue: Measuring Risk Propagation in Evolving Agent Memory](https://arxiv.org/abs/2612.47006)
+- [RealCodeBench: Bridging the Gap Between Coding Agent Benchmarks and Real-World Experience](https://arxiv.org/abs/2612.46964)
+- [PanoExchange: Consistent Multi-Agent World Modeling with a Shared Panoramic State](https://arxiv.org/abs/2612.47118)
+- [DuoRUA: Full-Duplex Human-Robot Interaction While Acting](https://arxiv.org/abs/2612.46803)
+- [DrugArc: Evaluating AI Agents from Scientific Investigation to Drug Development Decisions](https://arxiv.org/abs/2612.46573)
